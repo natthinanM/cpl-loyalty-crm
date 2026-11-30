@@ -476,8 +476,14 @@
         <div id="fb-live-cards" style="display:flex;flex-direction:column;gap:14px;"></div>
       </div>
       <div class="panel" id="fb-report-panel" style="display:none;">
-        <div class="panel-title">
+        <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <span>รายงานผลการตอบแชท Facebook Messenger<span class="branch-chip"></span></span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <input type="date" id="fb-report-filter-from" class="filter-select" style="width:auto;font-weight:500;" title="ตั้งแต่สัปดาห์ที่เริ่มวันที่">
+            <span style="color:var(--grey-400);font-size:13px;">–</span>
+            <input type="date" id="fb-report-filter-to" class="filter-select" style="width:auto;font-weight:500;" title="ถึงสัปดาห์ที่สิ้นสุดวันที่">
+            <button class="btn btn-outline btn-sm" id="fb-report-filter-clear" style="display:none;">&times; ล้างวันที่</button>
+          </div>
         </div>
         <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;" id="fb-report-period"></div>
         <div class="panel-title" style="font-size:14px;margin-bottom:10px;">ผู้ติดต่อทั้งหมดต่อสัปดาห์ (Ads vs ออร์แกนิก)</div>
@@ -1327,11 +1333,17 @@ function fmtShortRange(ws, we){
   const bStr = b.toLocaleDateString('th-TH', dOpt);
   return aStr + ' – ' + bStr;
 }
+let fbReportAllRows = [];
+let fbReportCurrentPage = null;
 async function loadAndRenderFbReport(){
   const panel = document.getElementById('fb-report-panel');
   const fbPage = BRANCH_TO_FB_PAGE[currentBranch];
+  document.getElementById('fb-report-filter-from').value = '';
+  document.getElementById('fb-report-filter-to').value = '';
+  document.getElementById('fb-report-filter-clear').style.display = 'none';
   if(!fbPage){
     panel.style.display = 'block';
+    fbReportAllRows = []; fbReportCurrentPage = null;
     document.getElementById('fb-report-period').textContent = `สาขา ${currentBranch} ยังไม่ได้เชื่อมต่อ Facebook Page`;
     document.getElementById('fb-report-chart').innerHTML = '';
     document.getElementById('fb-report-table-body').innerHTML = '';
@@ -1344,13 +1356,31 @@ async function loadAndRenderFbReport(){
       .eq('page_name', fbPage)
       .order('week_start', { ascending: true });
     if(error) throw error;
-    if(!data || data.length === 0){ panel.style.display = 'none'; return; }
+    if(!data || data.length === 0){ panel.style.display = 'none'; fbReportAllRows = []; fbReportCurrentPage = null; return; }
     panel.style.display = 'block';
+    fbReportAllRows = data;
+    fbReportCurrentPage = fbPage;
     renderFbReportRows(data, fbPage);
   }catch(e){
     console.error('load fb weekly report failed', e);
     panel.style.display = 'none';
   }
+}
+function applyFbReportDateFilter(){
+  if(!fbReportCurrentPage) return;
+  const fromF = document.getElementById('fb-report-filter-from').value;
+  const toF = document.getElementById('fb-report-filter-to').value;
+  document.getElementById('fb-report-filter-clear').style.display = (fromF||toF) ? 'inline-flex' : 'none';
+  let rows = [...fbReportAllRows];
+  if(fromF) rows = rows.filter(r=> r.week_end && r.week_end >= fromF);
+  if(toF) rows = rows.filter(r=> r.week_start && r.week_start <= toF);
+  if(!rows.length){
+    document.getElementById('fb-report-period').textContent = `${fbReportCurrentPage} — ไม่มีข้อมูลในช่วงวันที่ที่เลือก`;
+    document.getElementById('fb-report-chart').innerHTML = '';
+    document.getElementById('fb-report-table-body').innerHTML = '';
+    return;
+  }
+  renderFbReportRows(rows, fbReportCurrentPage);
 }
 function renderFbReportRows(rows, fbPage){
   if(!rows.length) return;
@@ -1634,6 +1664,13 @@ document.getElementById('tx-filter-clear').addEventListener('click', ()=>{
   document.getElementById('tx-filter-from').value = '';
   document.getElementById('tx-filter-to').value = '';
   if(currentView==='transactions') renderTransactions();
+});
+document.getElementById('fb-report-filter-from').addEventListener('change', applyFbReportDateFilter);
+document.getElementById('fb-report-filter-to').addEventListener('change', applyFbReportDateFilter);
+document.getElementById('fb-report-filter-clear').addEventListener('click', ()=>{
+  document.getElementById('fb-report-filter-from').value = '';
+  document.getElementById('fb-report-filter-to').value = '';
+  applyFbReportDateFilter();
 });
 window.addEventListener('hashchange', ()=>{ initHashView(); renderAll(); });
 
