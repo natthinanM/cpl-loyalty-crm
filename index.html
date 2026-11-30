@@ -207,7 +207,12 @@
   .search-box input{width:100%;padding:11px 14px 11px 40px;border-radius:999px;border:var(--border);font-size:14px;font-family:var(--sans);background:var(--white);}
   .search-box input:focus{outline:none;box-shadow:var(--pop);}
   .search-box svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--ink);}
-  select.filter-select{padding:10px 14px;border-radius:999px;border:var(--border);font-size:13.5px;color:var(--ink);font-family:var(--sans);background:var(--white);font-weight:600;}
+  select.filter-select, input.filter-select{padding:10px 14px;border-radius:999px;border:var(--border);font-size:13.5px;color:var(--ink);font-family:var(--sans);background:var(--white);font-weight:600;}
+  .period-filter{display:inline-flex;align-items:center;gap:10px;padding:8px 16px 8px 14px;border-radius:999px;border:var(--border);background:var(--white);flex-wrap:wrap;}
+  .period-filter-icon{width:16px;height:16px;flex-shrink:0;color:var(--ink);}
+  .period-filter-label{font-weight:700;font-size:13.5px;white-space:nowrap;}
+  .period-filter select, .period-filter input[type="date"]{border:var(--border);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;font-family:var(--sans);color:var(--ink);background:var(--white);}
+  .period-filter select{cursor:pointer;}
 
   /* ---------- MODALS ---------- */
   .overlay{position:fixed;inset:0;background:rgba(17,17,17,0.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
@@ -440,6 +445,22 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
           เพิ่มรายการแต้ม
         </button>
+      </div>
+      <div class="toolbar">
+        <div class="period-filter">
+          <svg class="period-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
+          <span class="period-filter-label">ช่วงเวลา</span>
+          <select id="dash-period-preset">
+            <option value="7">7 วันล่าสุด</option>
+            <option value="30" selected>30 วันล่าสุด</option>
+            <option value="90">90 วันล่าสุด</option>
+            <option value="all">ข้อมูลทั้งหมด</option>
+            <option value="custom">กำหนดเอง</option>
+          </select>
+          <input type="date" id="dash-period-from">
+          <span style="color:var(--grey-400);">–</span>
+          <input type="date" id="dash-period-to">
+        </div>
       </div>
       <div class="stat-grid">
         <div class="stat-card navy"><div class="stat-label">ลูกค้าทั้งหมด</div><div class="stat-value" id="s-customers">0</div><div class="stat-sub">บัญชีที่มีกิจกรรม</div><div class="curve-deco"></div></div>
@@ -1145,9 +1166,10 @@ function clearNotifs(){
 }
 
 /* ============ AGGREGATION ============ */
-function buildCustomers(){
+function buildCustomers(list){
+  list = list || txs;
   const map = new Map();
-  txs.forEach(t=>{
+  list.forEach(t=>{
     const key = customerKey(t);
     if(!map.has(key)) map.set(key, {key, customerName:'', fullName:'', userId:'', points:0, count:0, txs:[]});
     const c = map.get(key);
@@ -1205,18 +1227,59 @@ function initHashView(){
 }
 
 /* ============ RENDER: DASHBOARD ============ */
+// Period filter ("30 วันล่าสุด" etc.) for the main loyalty-points dashboard,
+// so old data can be viewed instead of always showing everything.
+function computeDashPeriodRange(preset){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const toStr = today.toISOString().slice(0,10);
+  if(preset === 'all') return { from:null, to:null };
+  const days = Number(preset);
+  const fromDate = new Date(today);
+  fromDate.setDate(fromDate.getDate() - (days - 1));
+  return { from: fromDate.toISOString().slice(0,10), to: toStr };
+}
+function applyDashPeriodPreset(){
+  const preset = document.getElementById('dash-period-preset').value;
+  const fromInput = document.getElementById('dash-period-from');
+  const toInput = document.getElementById('dash-period-to');
+  if(preset === 'custom'){
+    fromInput.disabled = false;
+    toInput.disabled = false;
+    if(!fromInput.value || !toInput.value){
+      const r = computeDashPeriodRange('30');
+      if(!fromInput.value) fromInput.value = r.from;
+      if(!toInput.value) toInput.value = r.to;
+    }
+  }else{
+    const r = computeDashPeriodRange(preset);
+    fromInput.value = r.from || '';
+    toInput.value = r.to || '';
+    fromInput.disabled = true;
+    toInput.disabled = true;
+  }
+  if(currentView==='dashboard') renderDashboard();
+}
+function getDashboardFilteredTxs(){
+  const from = document.getElementById('dash-period-from').value;
+  const to = document.getElementById('dash-period-to').value;
+  let list = txs;
+  if(from) list = list.filter(t=> t.date && t.date >= from);
+  if(to) list = list.filter(t=> t.date && t.date <= to);
+  return list;
+}
 function renderDashboard(){
-  const customers = buildCustomers();
-  const totalPoints = txs.reduce((s,t)=>s+Number(t.points||0),0);
-  const newCardCount = txs.filter(t=>t.type==='โบนัสเมื่อทำบัตร').length;
+  const dashTxs = getDashboardFilteredTxs();
+  const customers = buildCustomers(dashTxs);
+  const totalPoints = dashTxs.reduce((s,t)=>s+Number(t.points||0),0);
+  const newCardCount = dashTxs.filter(t=>t.type==='โบนัสเมื่อทำบัตร').length;
 
   document.getElementById('s-customers').textContent = fmtNum(customers.length);
   document.getElementById('s-points').textContent = fmtNum(customers.filter(c=>c.points>=COUPON_MIN_POINTS).length);
-  document.getElementById('s-tx').textContent = fmtNum(txs.length);
+  document.getElementById('s-tx').textContent = fmtNum(dashTxs.length);
   document.getElementById('s-newcard').textContent = fmtNum(newCardCount);
 
   const typeMap = new Map();
-  txs.forEach(t=>{
+  dashTxs.forEach(t=>{
     const key = t.type || 'ไม่ระบุ';
     if(!typeMap.has(key)) typeMap.set(key, {count:0, points:0});
     const o = typeMap.get(key);
@@ -1736,6 +1799,10 @@ document.getElementById('fb-live-filter-clear').addEventListener('click', ()=>{
   document.getElementById('fb-live-filter-to').value = '';
   applyFbLiveHistoryDateFilter();
 });
+document.getElementById('dash-period-preset').addEventListener('change', applyDashPeriodPreset);
+document.getElementById('dash-period-from').addEventListener('change', ()=>{ if(currentView==='dashboard') renderDashboard(); });
+document.getElementById('dash-period-to').addEventListener('change', ()=>{ if(currentView==='dashboard') renderDashboard(); });
+applyDashPeriodPreset();
 window.addEventListener('hashchange', ()=>{ initHashView(); renderAll(); });
 
 /* ============ I18N (TH / EN) ============ */
