@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   :root{
@@ -476,8 +477,9 @@
         <div id="fb-live-cards" style="display:flex;flex-direction:column;gap:14px;"></div>
       </div>
       <div class="panel" id="fb-report-panel" style="display:none;">
-        <div class="panel-title">
+        <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <span>รายงานผลการตอบแชท Facebook Messenger<span class="branch-chip"></span></span>
+          <button class="btn btn-outline btn-sm" onclick="exportFbReportExcel()">ส่งออก Excel</button>
         </div>
         <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;" id="fb-report-period"></div>
         <div class="panel-title" style="font-size:14px;margin-bottom:10px;">ผู้ติดต่อทั้งหมดต่อสัปดาห์ (Ads vs ออร์แกนิก)</div>
@@ -499,7 +501,10 @@
       <div class="panel" id="line-oa-panel" style="display:none;">
         <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <span>ข้อมูลล่าสุดจาก LINE OA<span class="branch-chip"></span></span>
-          <span id="line-oa-fetched-at" style="font-size:12px;font-weight:600;color:var(--grey-500,#888);"></span>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="line-oa-fetched-at" style="font-size:12px;font-weight:600;color:var(--grey-500,#888);"></span>
+            <button class="btn btn-outline btn-sm" onclick="exportLineOaExcel()">ส่งออก Excel</button>
+          </div>
         </div>
         <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;">ดึงข้อมูลตามคำขอ — บอก Claude ว่า "ดึงข้อมูล LINE OA ใหม่" เพื่ออัปเดต</div>
         <div class="stat-grid" style="margin-bottom:16px;">
@@ -527,7 +532,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
           <input type="text" id="cust-search" placeholder="ค้นหาชื่อลูกค้า, ID ผู้ใช้...">
         </div>
-        <button class="btn btn-outline btn-sm" onclick="exportCSV('customers')">ส่งออก CSV</button>
+        <button class="btn btn-outline btn-sm" onclick="exportCSV('customers')">ส่งออก Excel</button>
       </div>
       <div class="panel" style="padding:0;overflow-x:auto;">
         <table>
@@ -553,7 +558,7 @@
           <input type="text" id="tx-search" placeholder="ค้นหาชื่อลูกค้า, ID ผู้ใช้...">
         </div>
         <select class="filter-select" id="tx-filter-type"><option value="">ประเภททั้งหมด</option></select>
-        <button class="btn btn-outline btn-sm" onclick="exportCSV('transactions')">ส่งออก CSV</button>
+        <button class="btn btn-outline btn-sm" onclick="exportCSV('transactions')">ส่งออก Excel</button>
       </div>
       <div class="panel" style="padding:0;overflow-x:auto;">
         <table>
@@ -1271,6 +1276,24 @@ async function loadAndRenderFbLiveSnapshot(){
     panel.style.display = 'none';
   }
 }
+let lineOaDataCache = null;
+function exportLineOaExcel(){
+  const d = lineOaDataCache;
+  if(!d){ toast('ยังไม่มีข้อมูล LINE OA ให้ส่งออก'); return; }
+  const aoa = [
+    ['Metric','Value'],
+    ['Branch', currentBranch],
+    [`Friends (target reach, ${d.period_days}d)`, d.friends_target_reach],
+    [`Friends added (${d.period_days}d)`, d.friends_added],
+    ['Blocked', d.blocked],
+    ['Active chats', d.active_chats],
+    ['Messages received', d.messages_received],
+    ['Messages sent', d.messages_sent],
+    ['Broadcast sent', d.broadcast_sent],
+    ['Fetched at', new Date(d.fetched_at).toLocaleString('th-TH')],
+  ];
+  exportExcel(currentBranch.replace(/\s+/g,'_') + '_line_oa.xlsx', 'LINE OA', aoa);
+}
 async function loadAndRenderLineOa(){
   const panel = document.getElementById('line-oa-panel');
   try{
@@ -1280,8 +1303,9 @@ async function loadAndRenderLineOa(){
       .eq('branch_name', currentBranch)
       .maybeSingle();
     if(error) throw error;
-    if(!data){ panel.style.display = 'none'; return; }
+    if(!data){ panel.style.display = 'none'; lineOaDataCache = null; return; }
     panel.style.display = 'block';
+    lineOaDataCache = data;
 
     document.getElementById('line-oa-fetched-at').textContent =
       'ดึงล่าสุด: ' + new Date(data.fetched_at).toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'});
@@ -1304,6 +1328,7 @@ async function loadAndRenderLineOa(){
   }catch(e){
     console.error('load line oa snapshot failed', e);
     panel.style.display = 'none';
+    lineOaDataCache = null;
   }
 }
 // Each loyalty branch owns exactly one Facebook Page — no cross-branch mixing.
@@ -1321,6 +1346,17 @@ function fmtShortRange(ws, we){
   const bStr = b.toLocaleDateString('th-TH', dOpt);
   return aStr + ' – ' + bStr;
 }
+let fbReportRowsCache = [];
+let fbReportPageCache = '';
+function exportFbReportExcel(){
+  if(!fbReportRowsCache.length){ toast('ยังไม่มีข้อมูลรายงาน Facebook ให้ส่งออก'); return; }
+  const headers = ['Page','Week start','Week end','Total contacts','New contacts','Organic contacts','Ads contacts','Response rate %','Avg response time (sec)'];
+  const rows = fbReportRowsCache.map(r=>[
+    fbReportPageCache, r.week_start, r.week_end, r.total_contacts, r.new_contacts,
+    r.organic_contacts, r.ads_contacts, r.response_rate_pct, r.avg_response_seconds,
+  ]);
+  exportExcel(currentBranch.replace(/\s+/g,'_') + '_facebook_report.xlsx', 'FB Report', [headers, ...rows]);
+}
 async function loadAndRenderFbReport(){
   const panel = document.getElementById('fb-report-panel');
   const fbPage = BRANCH_TO_FB_PAGE[currentBranch];
@@ -1329,6 +1365,7 @@ async function loadAndRenderFbReport(){
     document.getElementById('fb-report-period').textContent = `สาขา ${currentBranch} ยังไม่ได้เชื่อมต่อ Facebook Page`;
     document.getElementById('fb-report-chart').innerHTML = '';
     document.getElementById('fb-report-table-body').innerHTML = '';
+    fbReportRowsCache = [];
     return;
   }
   try{
@@ -1338,12 +1375,15 @@ async function loadAndRenderFbReport(){
       .eq('page_name', fbPage)
       .order('week_start', { ascending: true });
     if(error) throw error;
-    if(!data || data.length === 0){ panel.style.display = 'none'; return; }
+    if(!data || data.length === 0){ panel.style.display = 'none'; fbReportRowsCache = []; return; }
     panel.style.display = 'block';
+    fbReportRowsCache = data;
+    fbReportPageCache = fbPage;
     renderFbReportRows(data, fbPage);
   }catch(e){
     console.error('load fb weekly report failed', e);
     panel.style.display = 'none';
+    fbReportRowsCache = [];
   }
 }
 function renderFbReportRows(rows, fbPage){
@@ -1581,6 +1621,14 @@ async function deleteTx(){
 }
 
 /* ============ EXPORT CSV (plain browser download — works outside Claude) ============ */
+// Generic .xlsx export: aoa is an array-of-arrays, first row = headers.
+// Uses the SheetJS (xlsx) library loaded via CDN in <head>.
+function exportExcel(filename, sheetName, aoa){
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, (sheetName||'Sheet1').slice(0,31));
+  XLSX.writeFile(wb, filename);
+}
 function exportCSV(kind){
   let headers, rows;
   if(kind==='customers'){
@@ -1590,17 +1638,8 @@ function exportCSV(kind){
     headers = ['Date','Customer Name','Full Name','User ID','Points','Type','Responsible Person'];
     rows = txs.map(t=>[t.date,t.customerName,t.fullName,t.userId,t.points,t.type,t.responsiblePerson]);
   }
-  const csvRows = rows.map(r=> r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(','));
-  const csv = [headers.join(','), ...csvRows].join('\n');
-  const blob = new Blob(['﻿'+csv], {type:'text/csv;charset=utf-8;'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = currentBranch.replace(/\s+/g,'_') + '_' + (kind==='customers'?'customers.csv':'transactions.csv');
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  const filename = currentBranch.replace(/\s+/g,'_') + '_' + (kind==='customers'?'customers.xlsx':'transactions.xlsx');
+  exportExcel(filename, kind==='customers'?'Customers':'Transactions', [headers, ...rows]);
 }
 
 /* ============ MASTER RENDER ============ */
@@ -1639,7 +1678,7 @@ const I18N_EN = {
   'ถ่วงน้ำหนักตามจำนวนแชทที่ตอบ':'Weighted by chats answered','อัตราตอบกลับ':'Answer rate',
   'เทรนด์แชทรายวันในสัปดาห์':'Daily chat trend this week',
   'ชื่อลูกค้า':'Customer','ชื่อ-นามสกุล':'Full name','แต้มรวม':'Total points','จำนวนรายการ':'Entries',
-  'สรุปแต้มสะสมรวมต่อลูกค้าหนึ่งคน':'Total points per customer','ค้นหาชื่อลูกค้า, ID ผู้ใช้...':'Search name or user ID…','ส่งออก CSV':'Export CSV',
+  'สรุปแต้มสะสมรวมต่อลูกค้าหนึ่งคน':'Total points per customer','ค้นหาชื่อลูกค้า, ID ผู้ใช้...':'Search name or user ID…','ส่งออก Excel':'Export Excel',
   'ชื่อลูกค้า (ออนไลน์)':'Customer (online name)','ID ผู้ใช้':'User ID','แต้มสะสม':'Points','ไม่พบข้อมูลลูกค้า':'No customers found',
   'ประวัติธุรกรรมแต้มทั้งหมด เรียงล่าสุดก่อน':'All point transactions, newest first','ประเภททั้งหมด':'All types',
   'วันที่':'Date','แต้ม':'Points','ประเภท':'Type','ไม่มีรายการ':'No transactions','รายละเอียดลูกค้า':'Customer details',
