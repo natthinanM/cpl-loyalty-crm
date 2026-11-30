@@ -173,6 +173,11 @@
   .btn-sm{padding:7px 14px;font-size:13px;}
   .btn-ghost{background:transparent;border-color:transparent;color:var(--grey-700);}
   .btn-ghost:hover{box-shadow:none;transform:none;background:var(--grey-100);}
+  .export-menu-wrap{position:relative;display:inline-block;}
+  .export-menu{display:none;position:absolute;right:0;top:calc(100% + 6px);background:var(--white);border:var(--border);border-radius:14px;box-shadow:var(--pop);z-index:80;min-width:150px;overflow:hidden;padding:6px;}
+  .export-menu.open{display:block;}
+  .export-menu a{display:block;padding:9px 12px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;font-family:var(--sans);}
+  .export-menu a:hover{background:var(--grey-100);}
 
   /* ---------- STAT BLOCKS (flat colour tiles) ---------- */
   .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;}
@@ -479,7 +484,14 @@
       <div class="panel" id="fb-report-panel" style="display:none;">
         <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <span>รายงานผลการตอบแชท Facebook Messenger<span class="branch-chip"></span></span>
-          <button class="btn btn-outline btn-sm" onclick="exportFbReportExcel()">ส่งออก Excel</button>
+          <div class="export-menu-wrap">
+            <button class="btn btn-outline btn-sm" onclick="toggleExportMenu(event,'fb-report')">ส่งออก ▾</button>
+            <div class="export-menu" id="export-menu-fb-report">
+              <a href="#" onclick="event.preventDefault();doExport('fb-report','xlsx');closeExportMenus();">Excel (.xlsx)</a>
+              <a href="#" onclick="event.preventDefault();doExport('fb-report','csv');closeExportMenus();">CSV (.csv)</a>
+              <a href="#" onclick="event.preventDefault();doExport('fb-report','pdf');closeExportMenus();">PDF (.pdf)</a>
+            </div>
+          </div>
         </div>
         <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;" id="fb-report-period"></div>
         <div class="panel-title" style="font-size:14px;margin-bottom:10px;">ผู้ติดต่อทั้งหมดต่อสัปดาห์ (Ads vs ออร์แกนิก)</div>
@@ -503,7 +515,14 @@
           <span>ข้อมูลล่าสุดจาก LINE OA<span class="branch-chip"></span></span>
           <div style="display:flex;align-items:center;gap:10px;">
             <span id="line-oa-fetched-at" style="font-size:12px;font-weight:600;color:var(--grey-500,#888);"></span>
-            <button class="btn btn-outline btn-sm" onclick="exportLineOaExcel()">ส่งออก Excel</button>
+            <div class="export-menu-wrap">
+              <button class="btn btn-outline btn-sm" onclick="toggleExportMenu(event,'line-oa')">ส่งออก ▾</button>
+              <div class="export-menu" id="export-menu-line-oa">
+                <a href="#" onclick="event.preventDefault();doExport('line-oa','xlsx');closeExportMenus();">Excel (.xlsx)</a>
+                <a href="#" onclick="event.preventDefault();doExport('line-oa','csv');closeExportMenus();">CSV (.csv)</a>
+                <a href="#" onclick="event.preventDefault();doExport('line-oa','pdf');closeExportMenus();">PDF (.pdf)</a>
+              </div>
+            </div>
           </div>
         </div>
         <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;">ดึงข้อมูลตามคำขอ — บอก Claude ว่า "ดึงข้อมูล LINE OA ใหม่" เพื่ออัปเดต</div>
@@ -532,7 +551,14 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
           <input type="text" id="cust-search" placeholder="ค้นหาชื่อลูกค้า, ID ผู้ใช้...">
         </div>
-        <button class="btn btn-outline btn-sm" onclick="exportCSV('customers')">ส่งออก Excel</button>
+        <div class="export-menu-wrap">
+          <button class="btn btn-outline btn-sm" onclick="toggleExportMenu(event,'customers')">ส่งออก ▾</button>
+          <div class="export-menu" id="export-menu-customers">
+            <a href="#" onclick="event.preventDefault();doExport('customers','xlsx');closeExportMenus();">Excel (.xlsx)</a>
+            <a href="#" onclick="event.preventDefault();doExport('customers','csv');closeExportMenus();">CSV (.csv)</a>
+            <a href="#" onclick="event.preventDefault();doExport('customers','pdf');closeExportMenus();">PDF (.pdf)</a>
+          </div>
+        </div>
       </div>
       <div class="panel" style="padding:0;overflow-x:auto;">
         <table>
@@ -558,7 +584,14 @@
           <input type="text" id="tx-search" placeholder="ค้นหาชื่อลูกค้า, ID ผู้ใช้...">
         </div>
         <select class="filter-select" id="tx-filter-type"><option value="">ประเภททั้งหมด</option></select>
-        <button class="btn btn-outline btn-sm" onclick="exportCSV('transactions')">ส่งออก Excel</button>
+        <div class="export-menu-wrap">
+          <button class="btn btn-outline btn-sm" onclick="toggleExportMenu(event,'transactions')">ส่งออก ▾</button>
+          <div class="export-menu" id="export-menu-transactions">
+            <a href="#" onclick="event.preventDefault();doExport('transactions','xlsx');closeExportMenus();">Excel (.xlsx)</a>
+            <a href="#" onclick="event.preventDefault();doExport('transactions','csv');closeExportMenus();">CSV (.csv)</a>
+            <a href="#" onclick="event.preventDefault();doExport('transactions','pdf');closeExportMenus();">PDF (.pdf)</a>
+          </div>
+        </div>
       </div>
       <div class="panel" style="padding:0;overflow-x:auto;">
         <table>
@@ -1277,23 +1310,6 @@ async function loadAndRenderFbLiveSnapshot(){
   }
 }
 let lineOaDataCache = null;
-function exportLineOaExcel(){
-  const d = lineOaDataCache;
-  if(!d){ toast('ยังไม่มีข้อมูล LINE OA ให้ส่งออก'); return; }
-  const aoa = [
-    ['Metric','Value'],
-    ['Branch', currentBranch],
-    [`Friends (target reach, ${d.period_days}d)`, d.friends_target_reach],
-    [`Friends added (${d.period_days}d)`, d.friends_added],
-    ['Blocked', d.blocked],
-    ['Active chats', d.active_chats],
-    ['Messages received', d.messages_received],
-    ['Messages sent', d.messages_sent],
-    ['Broadcast sent', d.broadcast_sent],
-    ['Fetched at', new Date(d.fetched_at).toLocaleString('th-TH')],
-  ];
-  exportExcel(currentBranch.replace(/\s+/g,'_') + '_line_oa.xlsx', 'LINE OA', aoa);
-}
 async function loadAndRenderLineOa(){
   const panel = document.getElementById('line-oa-panel');
   try{
@@ -1348,15 +1364,6 @@ function fmtShortRange(ws, we){
 }
 let fbReportRowsCache = [];
 let fbReportPageCache = '';
-function exportFbReportExcel(){
-  if(!fbReportRowsCache.length){ toast('ยังไม่มีข้อมูลรายงาน Facebook ให้ส่งออก'); return; }
-  const headers = ['Page','Week start','Week end','Total contacts','New contacts','Organic contacts','Ads contacts','Response rate %','Avg response time (sec)'];
-  const rows = fbReportRowsCache.map(r=>[
-    fbReportPageCache, r.week_start, r.week_end, r.total_contacts, r.new_contacts,
-    r.organic_contacts, r.ads_contacts, r.response_rate_pct, r.avg_response_seconds,
-  ]);
-  exportExcel(currentBranch.replace(/\s+/g,'_') + '_facebook_report.xlsx', 'FB Report', [headers, ...rows]);
-}
 async function loadAndRenderFbReport(){
   const panel = document.getElementById('fb-report-panel');
   const fbPage = BRANCH_TO_FB_PAGE[currentBranch];
@@ -1620,7 +1627,7 @@ async function deleteTx(){
   }
 }
 
-/* ============ EXPORT CSV (plain browser download — works outside Claude) ============ */
+/* ============ EXPORT (Excel / CSV / PDF — plain browser download, works outside Claude) ============ */
 // Generic .xlsx export: aoa is an array-of-arrays, first row = headers.
 // Uses the SheetJS (xlsx) library loaded via CDN in <head>.
 function exportExcel(filename, sheetName, aoa){
@@ -1629,18 +1636,109 @@ function exportExcel(filename, sheetName, aoa){
   XLSX.utils.book_append_sheet(wb, ws, (sheetName||'Sheet1').slice(0,31));
   XLSX.writeFile(wb, filename);
 }
-function exportCSV(kind){
-  let headers, rows;
-  if(kind==='customers'){
-    headers = ['Customer Name','Full Name','User ID','Total Points','Transactions'];
-    rows = buildCustomers().sort((a,b)=>b.points-a.points).map(c=>[c.customerName,c.fullName,c.userId,c.points,c.count]);
-  }else{
-    headers = ['Date','Customer Name','Full Name','User ID','Points','Type','Responsible Person'];
-    rows = txs.map(t=>[t.date,t.customerName,t.fullName,t.userId,t.points,t.type,t.responsiblePerson]);
-  }
-  const filename = currentBranch.replace(/\s+/g,'_') + '_' + (kind==='customers'?'customers.xlsx':'transactions.xlsx');
-  exportExcel(filename, kind==='customers'?'Customers':'Transactions', [headers, ...rows]);
+// Generic .csv export: builds the file by hand (no library needed), with a
+// UTF-8 BOM so Thai text opens correctly in Excel.
+function exportCSVFile(filename, aoa){
+  const esc = v => {
+    if(v==null) return '';
+    const s = String(v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+  };
+  const csv = aoa.map(row=>row.map(esc).join(',')).join('\r\n');
+  const blob = new Blob(['﻿'+csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
+// PDF export via the browser's own print dialog ("Save as PDF") — this avoids
+// bundling a PDF library and renders Thai text correctly using the same
+// IBM Plex Sans Thai font the app already loads.
+function exportPDFFile(title, headers, rows){
+  const win = window.open('', '_blank');
+  if(!win){ toast('เบราว์เซอร์บล็อกหน้าต่างป๊อปอัป กรุณาอนุญาตป๊อปอัปแล้วลองใหม่อีกครั้ง'); return; }
+  const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const theadHtml = '<tr>' + headers.map(h=>`<th>${esc(h)}</th>`).join('') + '</tr>';
+  const tbodyHtml = rows.map(r=>'<tr>'+r.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join('');
+  win.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8">
+<title>${esc(title)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  body{font-family:'IBM Plex Sans Thai',sans-serif;padding:24px;color:#111;}
+  h1{font-size:18px;margin:0 0 14px;}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;}
+  th{background:#f2f2f2;font-weight:700;}
+  @media print{ body{padding:0;} }
+</style>
+</head><body>
+<h1>${esc(title)}</h1>
+<table><thead>${theadHtml}</thead><tbody>${tbodyHtml}</tbody></table>
+<script>window.onload = function(){ setTimeout(function(){ window.print(); }, 300); };<\/script>
+</body></html>`);
+  win.document.close();
+}
+// Builds { headers, rows, filename, title } for each exportable section of
+// the app. Returns null when there's nothing to export yet.
+function buildExportData(kind){
+  if(kind==='customers'){
+    const headers = ['Customer Name','Full Name','User ID','Total Points','Transactions'];
+    const rows = buildCustomers().sort((a,b)=>b.points-a.points).map(c=>[c.customerName,c.fullName,c.userId,c.points,c.count]);
+    return { headers, rows, filename: currentBranch.replace(/\s+/g,'_') + '_customers', title: `รายชื่อลูกค้า — ${currentBranch}` };
+  }
+  if(kind==='transactions'){
+    const headers = ['Date','Customer Name','Full Name','User ID','Points','Type','Responsible Person'];
+    const rows = txs.map(t=>[t.date,t.customerName,t.fullName,t.userId,t.points,t.type,t.responsiblePerson]);
+    return { headers, rows, filename: currentBranch.replace(/\s+/g,'_') + '_transactions', title: `รายการแต้ม — ${currentBranch}` };
+  }
+  if(kind==='fb-report'){
+    if(!fbReportRowsCache.length) return null;
+    const headers = ['Page','Week start','Week end','Total contacts','New contacts','Organic contacts','Ads contacts','Response rate %','Avg response time (sec)'];
+    const rows = fbReportRowsCache.map(r=>[
+      fbReportPageCache, r.week_start, r.week_end, r.total_contacts, r.new_contacts,
+      r.organic_contacts, r.ads_contacts, r.response_rate_pct, r.avg_response_seconds,
+    ]);
+    return { headers, rows, filename: currentBranch.replace(/\s+/g,'_') + '_facebook_report', title: `รายงาน Facebook — ${currentBranch}` };
+  }
+  if(kind==='line-oa'){
+    const d = lineOaDataCache;
+    if(!d) return null;
+    const headers = ['Metric','Value'];
+    const rows = [
+      ['Branch', currentBranch],
+      [`Friends (target reach, ${d.period_days}d)`, d.friends_target_reach],
+      [`Friends added (${d.period_days}d)`, d.friends_added],
+      ['Blocked', d.blocked],
+      ['Active chats', d.active_chats],
+      ['Messages received', d.messages_received],
+      ['Messages sent', d.messages_sent],
+      ['Broadcast sent', d.broadcast_sent],
+      ['Fetched at', new Date(d.fetched_at).toLocaleString('th-TH')],
+    ];
+    return { headers, rows, filename: currentBranch.replace(/\s+/g,'_') + '_line_oa', title: `LINE OA — ${currentBranch}` };
+  }
+  return null;
+}
+function doExport(kind, format){
+  const data = buildExportData(kind);
+  if(!data){ toast('ยังไม่มีข้อมูลให้ส่งออก'); return; }
+  if(format==='xlsx') exportExcel(data.filename+'.xlsx', data.title.slice(0,31), [data.headers, ...data.rows]);
+  else if(format==='csv') exportCSVFile(data.filename+'.csv', [data.headers, ...data.rows]);
+  else if(format==='pdf') exportPDFFile(data.title, data.headers, data.rows);
+}
+function toggleExportMenu(ev, kind){
+  ev.stopPropagation();
+  const menu = document.getElementById('export-menu-' + kind);
+  const wasOpen = menu.classList.contains('open');
+  closeExportMenus();
+  if(!wasOpen) menu.classList.add('open');
+}
+function closeExportMenus(){
+  document.querySelectorAll('.export-menu.open').forEach(m=>m.classList.remove('open'));
+}
+document.addEventListener('click', closeExportMenus);
 
 /* ============ MASTER RENDER ============ */
 function renderAll(){
@@ -1678,7 +1776,7 @@ const I18N_EN = {
   'ถ่วงน้ำหนักตามจำนวนแชทที่ตอบ':'Weighted by chats answered','อัตราตอบกลับ':'Answer rate',
   'เทรนด์แชทรายวันในสัปดาห์':'Daily chat trend this week',
   'ชื่อลูกค้า':'Customer','ชื่อ-นามสกุล':'Full name','แต้มรวม':'Total points','จำนวนรายการ':'Entries',
-  'สรุปแต้มสะสมรวมต่อลูกค้าหนึ่งคน':'Total points per customer','ค้นหาชื่อลูกค้า, ID ผู้ใช้...':'Search name or user ID…','ส่งออก Excel':'Export Excel',
+  'สรุปแต้มสะสมรวมต่อลูกค้าหนึ่งคน':'Total points per customer','ค้นหาชื่อลูกค้า, ID ผู้ใช้...':'Search name or user ID…','ส่งออก ▾':'Export ▾',
   'ชื่อลูกค้า (ออนไลน์)':'Customer (online name)','ID ผู้ใช้':'User ID','แต้มสะสม':'Points','ไม่พบข้อมูลลูกค้า':'No customers found',
   'ประวัติธุรกรรมแต้มทั้งหมด เรียงล่าสุดก่อน':'All point transactions, newest first','ประเภททั้งหมด':'All types',
   'วันที่':'Date','แต้ม':'Points','ประเภท':'Type','ไม่มีรายการ':'No transactions','รายละเอียดลูกค้า':'Customer details',
