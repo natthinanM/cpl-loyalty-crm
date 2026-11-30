@@ -1695,10 +1695,12 @@ function buildExportData(kind){
   }
   if(kind==='fb-report'){
     if(!fbReportRowsCache.length) return null;
-    const headers = ['Page','Week start','Week end','Total contacts','New contacts','Organic contacts','Ads contacts','Response rate %','Avg response time (sec)'];
+    const headers = ['Page','Week start','Week end','Total contacts','New contacts','Organic contacts','Ads contacts','Response rate','Avg response time'];
     const rows = fbReportRowsCache.map(r=>[
       fbReportPageCache, r.week_start, r.week_end, r.total_contacts, r.new_contacts,
-      r.organic_contacts, r.ads_contacts, r.response_rate_pct, r.avg_response_seconds,
+      r.organic_contacts, r.ads_contacts,
+      r.response_rate_pct!=null ? Number(r.response_rate_pct).toFixed(1)+'%' : '-',
+      r.avg_response_seconds!=null ? fmtDurationSec(r.avg_response_seconds) : '-',
     ]);
     return { headers, rows, filename: currentBranch.replace(/\s+/g,'_') + '_facebook_report', title: `รายงาน Facebook — ${currentBranch}` };
   }
