@@ -542,7 +542,7 @@
           <span>ข้อมูลล่าสุดจาก LINE OA<span class="branch-chip"></span></span>
           <span id="line-oa-fetched-at" style="font-size:12px;font-weight:600;color:var(--grey-500,#888);"></span>
         </div>
-        <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;">ดึงข้อมูลตามคำขอ — บอก Claude ว่า "ดึงข้อมูล LINE OA ใหม่" เพื่ออัปเดต</div>
+        <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;">ดึงข้อมูลตามคำขอ — บอก Claude ว่า "ดึงข้อมูล LINE OA ใหม่" เพื่ออัปเดต (ข้อมูลที่เคยดึงไว้จะเก็บเป็นประวัติ ไม่ถูกเขียนทับ)</div>
         <div class="stat-grid" style="margin-bottom:16px;">
           <div class="stat-card navy"><div class="stat-label">เพื่อนทั้งหมด (ทาร์เก็ตรีช)</div><div class="stat-value" id="line-friends">0</div><div class="stat-sub" id="line-friends-sub"></div><div class="curve-deco"></div></div>
           <div class="stat-card orange"><div class="stat-label">แอคทีฟแชท</div><div class="stat-value" id="line-active-chats">0</div><div class="stat-sub">30 วันล่าสุด</div><div class="curve-deco"></div></div>
@@ -551,6 +551,20 @@
         </div>
         <table><thead><tr><th>ตัวชี้วัด</th><th>ค่า (30 วันล่าสุด)</th></tr></thead>
         <tbody id="line-oa-table-body"></tbody></table>
+
+        <div id="line-oa-history-wrap" style="display:none;margin-top:22px;">
+          <div class="panel-title" style="font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <span>ประวัติการดึงข้อมูล</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="date" id="line-oa-filter-from" class="filter-select" style="width:auto;font-weight:500;" title="ตั้งแต่วันที่ดึง">
+              <span style="color:var(--grey-400);font-size:13px;">–</span>
+              <input type="date" id="line-oa-filter-to" class="filter-select" style="width:auto;font-weight:500;" title="ถึงวันที่ดึง">
+              <button class="btn btn-outline btn-sm" id="line-oa-filter-clear" style="display:none;">&times; ล้างวันที่</button>
+            </div>
+          </div>
+          <table><thead><tr><th>ดึงเมื่อ</th><th>เพื่อน</th><th>แอคทีฟแชท</th><th>ข้อความรับ</th><th>ข้อความส่ง</th><th>บรอดแคสต์</th></tr></thead>
+          <tbody id="line-oa-history-body"></tbody></table>
+        </div>
       </div>
     </div>
 
@@ -1403,40 +1417,83 @@ function applyFbLiveHistoryDateFilter(){
     </tr>
   `).join('') || '<tr><td colspan="8" style="color:var(--grey-400);text-align:center;">ไม่มีข้อมูลในช่วงที่เลือก</td></tr>';
 }
+let lineOaHistoryRows = [];
 async function loadAndRenderLineOa(){
   const panel = document.getElementById('line-oa-panel');
+  document.getElementById('line-oa-filter-from').value = '';
+  document.getElementById('line-oa-filter-to').value = '';
+  document.getElementById('line-oa-filter-clear').style.display = 'none';
   try{
+    // Every pull is kept as its own row (no overwrite), so this is the full
+    // history for the branch — newest first.
     const { data, error } = await supa
       .from('line_oa_snapshot')
       .select('branch_name,period_days,friends_target_reach,friends_added,blocked,active_chats,messages_received,messages_sent,broadcast_sent,fetched_at')
       .eq('branch_name', currentBranch)
-      .maybeSingle();
+      .order('fetched_at', { ascending: false });
     if(error) throw error;
-    if(!data){ panel.style.display = 'none'; return; }
+    if(!data || data.length === 0){ panel.style.display = 'none'; lineOaHistoryRows = []; return; }
     panel.style.display = 'block';
+    lineOaHistoryRows = data;
 
+    const latest = data[0];
     document.getElementById('line-oa-fetched-at').textContent =
-      'ดึงล่าสุด: ' + new Date(data.fetched_at).toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'});
+      'ดึงล่าสุด: ' + new Date(latest.fetched_at).toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'});
 
-    document.getElementById('line-friends').textContent = fmtNum(data.friends_target_reach);
-    document.getElementById('line-friends-sub').textContent = `เพิ่มเพื่อนสะสม ${fmtNum(data.friends_added)} · บล็อค ${fmtNum(data.blocked)}`;
-    document.getElementById('line-active-chats').textContent = fmtNum(data.active_chats);
-    document.getElementById('line-msg-received').textContent = fmtNum(data.messages_received);
-    document.getElementById('line-msg-sent').textContent = fmtNum(data.messages_sent);
+    document.getElementById('line-friends').textContent = fmtNum(latest.friends_target_reach);
+    document.getElementById('line-friends-sub').textContent = `เพิ่มเพื่อนสะสม ${fmtNum(latest.friends_added)} · บล็อค ${fmtNum(latest.blocked)}`;
+    document.getElementById('line-active-chats').textContent = fmtNum(latest.active_chats);
+    document.getElementById('line-msg-received').textContent = fmtNum(latest.messages_received);
+    document.getElementById('line-msg-sent').textContent = fmtNum(latest.messages_sent);
 
     document.getElementById('line-oa-table-body').innerHTML = `
-      <tr><td>เพื่อนทั้งหมด (ทาร์เก็ตรีช)</td><td>${fmtNum(data.friends_target_reach)}</td></tr>
-      <tr><td>เพิ่มเพื่อนสะสม (${data.period_days} วัน)</td><td>${fmtNum(data.friends_added)}</td></tr>
-      <tr><td>บล็อค</td><td>${fmtNum(data.blocked)}</td></tr>
-      <tr><td>แอคทีฟแชท</td><td>${fmtNum(data.active_chats)}</td></tr>
-      <tr><td>ข้อความที่ได้รับ (แชท)</td><td>${fmtNum(data.messages_received)}</td></tr>
-      <tr><td>ข้อความที่ส่ง (แชท)</td><td>${fmtNum(data.messages_sent)}</td></tr>
-      <tr><td>บรอดแคสต์ที่ส่ง</td><td>${fmtNum(data.broadcast_sent)}</td></tr>
+      <tr><td>เพื่อนทั้งหมด (ทาร์เก็ตรีช)</td><td>${fmtNum(latest.friends_target_reach)}</td></tr>
+      <tr><td>เพิ่มเพื่อนสะสม (${latest.period_days} วัน)</td><td>${fmtNum(latest.friends_added)}</td></tr>
+      <tr><td>บล็อค</td><td>${fmtNum(latest.blocked)}</td></tr>
+      <tr><td>แอคทีฟแชท</td><td>${fmtNum(latest.active_chats)}</td></tr>
+      <tr><td>ข้อความที่ได้รับ (แชท)</td><td>${fmtNum(latest.messages_received)}</td></tr>
+      <tr><td>ข้อความที่ส่ง (แชท)</td><td>${fmtNum(latest.messages_sent)}</td></tr>
+      <tr><td>บรอดแคสต์ที่ส่ง</td><td>${fmtNum(latest.broadcast_sent)}</td></tr>
     `;
+
+    document.getElementById('line-oa-history-wrap').style.display = data.length>1 ? 'block' : 'none';
+    renderLineOaHistoryTable(lineOaHistoryRows);
   }catch(e){
     console.error('load line oa snapshot failed', e);
     panel.style.display = 'none';
   }
+}
+function renderLineOaHistoryTable(rows){
+  // Skip the latest pull — it's already shown as the big stat cards above.
+  const list = rows.slice(1);
+  document.getElementById('line-oa-history-body').innerHTML = list.map(r=>`
+    <tr>
+      <td>${new Date(r.fetched_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</td>
+      <td>${fmtNum(r.friends_target_reach)}</td>
+      <td>${fmtNum(r.active_chats)}</td>
+      <td>${fmtNum(r.messages_received)}</td>
+      <td>${fmtNum(r.messages_sent)}</td>
+      <td>${fmtNum(r.broadcast_sent)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" style="color:var(--grey-400);text-align:center;">ไม่มีประวัติเก่ากว่านี้</td></tr>';
+}
+function applyLineOaHistoryDateFilter(){
+  const fromF = document.getElementById('line-oa-filter-from').value;
+  const toF = document.getElementById('line-oa-filter-to').value;
+  document.getElementById('line-oa-filter-clear').style.display = (fromF||toF) ? 'inline-flex' : 'none';
+  let rows = lineOaHistoryRows.slice(1);
+  if(fromF) rows = rows.filter(r=> r.fetched_at && r.fetched_at.slice(0,10) >= fromF);
+  if(toF) rows = rows.filter(r=> r.fetched_at && r.fetched_at.slice(0,10) <= toF);
+  document.getElementById('line-oa-history-body').innerHTML = rows.map(r=>`
+    <tr>
+      <td>${new Date(r.fetched_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</td>
+      <td>${fmtNum(r.friends_target_reach)}</td>
+      <td>${fmtNum(r.active_chats)}</td>
+      <td>${fmtNum(r.messages_received)}</td>
+      <td>${fmtNum(r.messages_sent)}</td>
+      <td>${fmtNum(r.broadcast_sent)}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="6" style="color:var(--grey-400);text-align:center;">ไม่มีข้อมูลในช่วงที่เลือก</td></tr>';
 }
 // Each loyalty branch owns exactly one Facebook Page — no cross-branch mixing.
 // A branch with no key here (e.g. CPLEx DEU) simply has no Facebook data yet.
@@ -1798,6 +1855,13 @@ document.getElementById('fb-live-filter-clear').addEventListener('click', ()=>{
   document.getElementById('fb-live-filter-from').value = '';
   document.getElementById('fb-live-filter-to').value = '';
   applyFbLiveHistoryDateFilter();
+});
+document.getElementById('line-oa-filter-from').addEventListener('change', applyLineOaHistoryDateFilter);
+document.getElementById('line-oa-filter-to').addEventListener('change', applyLineOaHistoryDateFilter);
+document.getElementById('line-oa-filter-clear').addEventListener('click', ()=>{
+  document.getElementById('line-oa-filter-from').value = '';
+  document.getElementById('line-oa-filter-to').value = '';
+  applyLineOaHistoryDateFilter();
 });
 document.getElementById('dash-period-preset').addEventListener('change', applyDashPeriodPreset);
 document.getElementById('dash-period-from').addEventListener('change', ()=>{ if(currentView==='dashboard') renderDashboard(); });
