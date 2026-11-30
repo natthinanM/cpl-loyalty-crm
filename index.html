@@ -207,12 +207,7 @@
   .search-box input{width:100%;padding:11px 14px 11px 40px;border-radius:999px;border:var(--border);font-size:14px;font-family:var(--sans);background:var(--white);}
   .search-box input:focus{outline:none;box-shadow:var(--pop);}
   .search-box svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--ink);}
-  select.filter-select, input.filter-select{padding:10px 14px;border-radius:999px;border:var(--border);font-size:13.5px;color:var(--ink);font-family:var(--sans);background:var(--white);font-weight:600;}
-  .period-filter{display:inline-flex;align-items:center;gap:10px;padding:8px 16px 8px 14px;border-radius:999px;border:var(--border);background:var(--white);flex-wrap:wrap;}
-  .period-filter-icon{width:16px;height:16px;flex-shrink:0;color:var(--ink);}
-  .period-filter-label{font-weight:700;font-size:13.5px;white-space:nowrap;}
-  .period-filter select, .period-filter input[type="date"]{border:var(--border);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;font-family:var(--sans);color:var(--ink);background:var(--white);}
-  .period-filter select{cursor:pointer;}
+  select.filter-select{padding:10px 14px;border-radius:999px;border:var(--border);font-size:13.5px;color:var(--ink);font-family:var(--sans);background:var(--white);font-weight:600;}
 
   /* ---------- MODALS ---------- */
   .overlay{position:fixed;inset:0;background:rgba(17,17,17,0.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
@@ -446,22 +441,6 @@
           เพิ่มรายการแต้ม
         </button>
       </div>
-      <div class="toolbar">
-        <div class="period-filter">
-          <svg class="period-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
-          <span class="period-filter-label">ช่วงเวลา</span>
-          <select id="dash-period-preset">
-            <option value="7">7 วันล่าสุด</option>
-            <option value="30" selected>30 วันล่าสุด</option>
-            <option value="90">90 วันล่าสุด</option>
-            <option value="all">ข้อมูลทั้งหมด</option>
-            <option value="custom">กำหนดเอง</option>
-          </select>
-          <input type="date" id="dash-period-from">
-          <span style="color:var(--grey-400);">–</span>
-          <input type="date" id="dash-period-to">
-        </div>
-      </div>
       <div class="stat-grid">
         <div class="stat-card navy"><div class="stat-label">ลูกค้าทั้งหมด</div><div class="stat-value" id="s-customers">0</div><div class="stat-sub">บัญชีที่มีกิจกรรม</div><div class="curve-deco"></div></div>
         <div class="stat-card"><div class="stat-label">ลูกค้าที่มีคะแนนแลกคูปองได้</div><div class="stat-value" id="s-points">0</div><div class="stat-sub">มี 10 แต้มขึ้นไป</div><div class="curve-deco"></div></div>
@@ -493,32 +472,12 @@
           <span>ข้อมูลล่าสุดจาก Facebook (Meta Business Suite)<span class="branch-chip"></span></span>
           <span id="fb-live-fetched-at" style="font-size:12px;font-weight:600;color:var(--grey-500,#888);"></span>
         </div>
-        <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;">ดึงข้อมูลตามคำขอ — บอก Claude ว่า "ดึงข้อมูล Facebook ใหม่" เพื่ออัปเดต (ข้อมูลที่เคยดึงไว้จะเก็บเป็นประวัติ ไม่ถูกเขียนทับ)</div>
+        <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;">ดึงข้อมูลตามคำขอ — บอก Claude ว่า "ดึงข้อมูล Facebook ใหม่" เพื่ออัปเดต</div>
         <div id="fb-live-cards" style="display:flex;flex-direction:column;gap:14px;"></div>
-
-        <div id="fb-live-history-wrap" style="display:none;margin-top:22px;">
-          <div class="panel-title" style="font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-            <span>ประวัติการดึงข้อมูล</span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <input type="date" id="fb-live-filter-from" class="filter-select" style="width:auto;font-weight:500;" title="ตั้งแต่วันที่ดึง">
-              <span style="color:var(--grey-400);font-size:13px;">–</span>
-              <input type="date" id="fb-live-filter-to" class="filter-select" style="width:auto;font-weight:500;" title="ถึงวันที่ดึง">
-              <button class="btn btn-outline btn-sm" id="fb-live-filter-clear" style="display:none;">&times; ล้างวันที่</button>
-            </div>
-          </div>
-          <table><thead><tr><th>ดึงเมื่อ</th><th>ช่วงข้อมูล</th><th>ทั้งหมด</th><th>ใหม่</th><th>ออร์แกนิก</th><th>Ads</th><th>ตอบกลับ</th><th>เวลาตอบกลับ</th></tr></thead>
-          <tbody id="fb-live-history-body"></tbody></table>
-        </div>
       </div>
       <div class="panel" id="fb-report-panel" style="display:none;">
-        <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div class="panel-title">
           <span>รายงานผลการตอบแชท Facebook Messenger<span class="branch-chip"></span></span>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <input type="date" id="fb-report-filter-from" class="filter-select" style="width:auto;font-weight:500;" title="ตั้งแต่สัปดาห์ที่เริ่มวันที่">
-            <span style="color:var(--grey-400);font-size:13px;">–</span>
-            <input type="date" id="fb-report-filter-to" class="filter-select" style="width:auto;font-weight:500;" title="ถึงสัปดาห์ที่สิ้นสุดวันที่">
-            <button class="btn btn-outline btn-sm" id="fb-report-filter-clear" style="display:none;">&times; ล้างวันที่</button>
-          </div>
         </div>
         <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;" id="fb-report-period"></div>
         <div class="panel-title" style="font-size:14px;margin-bottom:10px;">ผู้ติดต่อทั้งหมดต่อสัปดาห์ (Ads vs ออร์แกนิก)</div>
@@ -542,7 +501,7 @@
           <span>ข้อมูลล่าสุดจาก LINE OA<span class="branch-chip"></span></span>
           <span id="line-oa-fetched-at" style="font-size:12px;font-weight:600;color:var(--grey-500,#888);"></span>
         </div>
-        <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;">ดึงข้อมูลตามคำขอ — บอก Claude ว่า "ดึงข้อมูล LINE OA ใหม่" เพื่ออัปเดต (ข้อมูลที่เคยดึงไว้จะเก็บเป็นประวัติ ไม่ถูกเขียนทับ)</div>
+        <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;">ดึงข้อมูลตามคำขอ — บอก Claude ว่า "ดึงข้อมูล LINE OA ใหม่" เพื่ออัปเดต</div>
         <div class="stat-grid" style="margin-bottom:16px;">
           <div class="stat-card navy"><div class="stat-label">เพื่อนทั้งหมด (ทาร์เก็ตรีช)</div><div class="stat-value" id="line-friends">0</div><div class="stat-sub" id="line-friends-sub"></div><div class="curve-deco"></div></div>
           <div class="stat-card orange"><div class="stat-label">แอคทีฟแชท</div><div class="stat-value" id="line-active-chats">0</div><div class="stat-sub">30 วันล่าสุด</div><div class="curve-deco"></div></div>
@@ -551,20 +510,6 @@
         </div>
         <table><thead><tr><th>ตัวชี้วัด</th><th>ค่า (30 วันล่าสุด)</th></tr></thead>
         <tbody id="line-oa-table-body"></tbody></table>
-
-        <div id="line-oa-history-wrap" style="display:none;margin-top:22px;">
-          <div class="panel-title" style="font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-            <span>ประวัติการดึงข้อมูล</span>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <input type="date" id="line-oa-filter-from" class="filter-select" style="width:auto;font-weight:500;" title="ตั้งแต่วันที่ดึง">
-              <span style="color:var(--grey-400);font-size:13px;">–</span>
-              <input type="date" id="line-oa-filter-to" class="filter-select" style="width:auto;font-weight:500;" title="ถึงวันที่ดึง">
-              <button class="btn btn-outline btn-sm" id="line-oa-filter-clear" style="display:none;">&times; ล้างวันที่</button>
-            </div>
-          </div>
-          <table><thead><tr><th>ดึงเมื่อ</th><th>เพื่อน</th><th>แอคทีฟแชท</th><th>ข้อความรับ</th><th>ข้อความส่ง</th><th>บรอดแคสต์</th></tr></thead>
-          <tbody id="line-oa-history-body"></tbody></table>
-        </div>
       </div>
     </div>
 
@@ -608,12 +553,6 @@
           <input type="text" id="tx-search" placeholder="ค้นหาชื่อลูกค้า, ID ผู้ใช้...">
         </div>
         <select class="filter-select" id="tx-filter-type"><option value="">ประเภททั้งหมด</option></select>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <input type="date" id="tx-filter-from" class="filter-select" style="width:auto;" title="ตั้งแต่วันที่">
-          <span style="color:var(--grey-400);font-size:13px;">–</span>
-          <input type="date" id="tx-filter-to" class="filter-select" style="width:auto;" title="ถึงวันที่">
-          <button class="btn btn-outline btn-sm" id="tx-filter-clear" title="ล้างตัวกรองวันที่" style="display:none;">&times; ล้างวันที่</button>
-        </div>
         <button class="btn btn-outline btn-sm" onclick="exportCSV('transactions')">ส่งออก CSV</button>
       </div>
       <div class="panel" style="padding:0;overflow-x:auto;">
@@ -1180,10 +1119,9 @@ function clearNotifs(){
 }
 
 /* ============ AGGREGATION ============ */
-function buildCustomers(list){
-  list = list || txs;
+function buildCustomers(){
   const map = new Map();
-  list.forEach(t=>{
+  txs.forEach(t=>{
     const key = customerKey(t);
     if(!map.has(key)) map.set(key, {key, customerName:'', fullName:'', userId:'', points:0, count:0, txs:[]});
     const c = map.get(key);
@@ -1241,59 +1179,18 @@ function initHashView(){
 }
 
 /* ============ RENDER: DASHBOARD ============ */
-// Period filter ("30 วันล่าสุด" etc.) for the main loyalty-points dashboard,
-// so old data can be viewed instead of always showing everything.
-function computeDashPeriodRange(preset){
-  const today = new Date(); today.setHours(0,0,0,0);
-  const toStr = today.toISOString().slice(0,10);
-  if(preset === 'all') return { from:null, to:null };
-  const days = Number(preset);
-  const fromDate = new Date(today);
-  fromDate.setDate(fromDate.getDate() - (days - 1));
-  return { from: fromDate.toISOString().slice(0,10), to: toStr };
-}
-function applyDashPeriodPreset(){
-  const preset = document.getElementById('dash-period-preset').value;
-  const fromInput = document.getElementById('dash-period-from');
-  const toInput = document.getElementById('dash-period-to');
-  if(preset === 'custom'){
-    fromInput.disabled = false;
-    toInput.disabled = false;
-    if(!fromInput.value || !toInput.value){
-      const r = computeDashPeriodRange('30');
-      if(!fromInput.value) fromInput.value = r.from;
-      if(!toInput.value) toInput.value = r.to;
-    }
-  }else{
-    const r = computeDashPeriodRange(preset);
-    fromInput.value = r.from || '';
-    toInput.value = r.to || '';
-    fromInput.disabled = true;
-    toInput.disabled = true;
-  }
-  if(currentView==='dashboard') renderDashboard();
-}
-function getDashboardFilteredTxs(){
-  const from = document.getElementById('dash-period-from').value;
-  const to = document.getElementById('dash-period-to').value;
-  let list = txs;
-  if(from) list = list.filter(t=> t.date && t.date >= from);
-  if(to) list = list.filter(t=> t.date && t.date <= to);
-  return list;
-}
 function renderDashboard(){
-  const dashTxs = getDashboardFilteredTxs();
-  const customers = buildCustomers(dashTxs);
-  const totalPoints = dashTxs.reduce((s,t)=>s+Number(t.points||0),0);
-  const newCardCount = dashTxs.filter(t=>t.type==='โบนัสเมื่อทำบัตร').length;
+  const customers = buildCustomers();
+  const totalPoints = txs.reduce((s,t)=>s+Number(t.points||0),0);
+  const newCardCount = txs.filter(t=>t.type==='โบนัสเมื่อทำบัตร').length;
 
   document.getElementById('s-customers').textContent = fmtNum(customers.length);
   document.getElementById('s-points').textContent = fmtNum(customers.filter(c=>c.points>=COUPON_MIN_POINTS).length);
-  document.getElementById('s-tx').textContent = fmtNum(dashTxs.length);
+  document.getElementById('s-tx').textContent = fmtNum(txs.length);
   document.getElementById('s-newcard').textContent = fmtNum(newCardCount);
 
   const typeMap = new Map();
-  dashTxs.forEach(t=>{
+  txs.forEach(t=>{
     const key = t.type || 'ไม่ระบุ';
     if(!typeMap.has(key)) typeMap.set(key, {count:0, points:0});
     const o = typeMap.get(key);
@@ -1337,163 +1234,77 @@ function fmtDurationSec(sec){
   const hrs = Math.floor(mins/60);
   return hrs + ' ชม. ' + (mins%60) + ' นาที';
 }
-let fbLiveHistoryRows = [];
 async function loadAndRenderFbLiveSnapshot(){
   const panel = document.getElementById('fb-live-snapshot-panel');
   const fbPage = BRANCH_TO_FB_PAGE[currentBranch];
-  document.getElementById('fb-live-filter-from').value = '';
-  document.getElementById('fb-live-filter-to').value = '';
-  document.getElementById('fb-live-filter-clear').style.display = 'none';
-  if(!fbPage){ panel.style.display = 'none'; fbLiveHistoryRows = []; return; }
+  if(!fbPage){ panel.style.display = 'none'; return; }
   try{
-    // Every pull is kept as its own row (no overwrite), so this is the full
-    // history for the page — newest first.
     const { data, error } = await supa
       .from('fb_live_snapshot')
       .select('page_name,period_start,period_end,total_contacts,new_contacts,organic_contacts,sponsored_contacts,response_rate_pct,avg_response_seconds,fetched_at')
       .eq('page_name', fbPage)
-      .order('fetched_at', { ascending: false });
+      .order('page_name', { ascending: true });
     if(error) throw error;
-    if(!data || data.length === 0){ panel.style.display = 'none'; fbLiveHistoryRows = []; return; }
+    if(!data || data.length === 0){ panel.style.display = 'none'; return; }
     panel.style.display = 'block';
-    fbLiveHistoryRows = data;
 
-    const latest = data[0];
-    document.getElementById('fb-live-fetched-at').textContent =
-      'ดึงล่าสุด: ' + new Date(latest.fetched_at).toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'});
+    const latestFetch = data.reduce((max,r)=> !max || new Date(r.fetched_at) > new Date(max) ? r.fetched_at : max, null);
+    document.getElementById('fb-live-fetched-at').textContent = latestFetch
+      ? 'ดึงล่าสุด: ' + new Date(latestFetch).toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'})
+      : '';
 
-    const adsPct = latest.new_contacts>0 && latest.sponsored_contacts!=null ? Math.round(latest.sponsored_contacts/latest.new_contacts*100) : null;
-    document.getElementById('fb-live-cards').innerHTML = `
+    document.getElementById('fb-live-cards').innerHTML = data.map(r=>{
+      const adsPct = r.new_contacts>0 && r.sponsored_contacts!=null ? Math.round(r.sponsored_contacts/r.new_contacts*100) : null;
+      return `
       <div style="border:2px solid var(--ink);border-radius:14px;padding:16px;">
-        <div style="font-weight:800;font-size:15px;margin-bottom:10px;">${latest.page_name} <span style="font-weight:500;font-size:12px;color:var(--grey-500,#888);">(${fmtDate(latest.period_start)} – ${fmtDate(latest.period_end)})</span></div>
+        <div style="font-weight:800;font-size:15px;margin-bottom:10px;">${r.page_name} <span style="font-weight:500;font-size:12px;color:var(--grey-500,#888);">(${fmtDate(r.period_start)} – ${fmtDate(r.period_end)})</span></div>
         <div class="stat-grid" style="margin-bottom:0;">
-          <div class="stat-card navy"><div class="stat-label">ผู้ติดต่อทั้งหมด</div><div class="stat-value">${fmtNum(latest.total_contacts)}</div><div class="stat-sub">${fmtNum(latest.new_contacts)} รายใหม่</div><div class="curve-deco"></div></div>
-          <div class="stat-card pink"><div class="stat-label">อัตราตอบกลับ</div><div class="stat-value">${latest.response_rate_pct!=null ? latest.response_rate_pct.toFixed(1)+'%' : '-'}</div><div class="stat-sub">&nbsp;</div><div class="curve-deco"></div></div>
-          <div class="stat-card blue"><div class="stat-label">เวลาตอบกลับเฉลี่ย</div><div class="stat-value">${latest.avg_response_seconds!=null ? fmtDurationSec(latest.avg_response_seconds) : '-'}</div><div class="stat-sub">&nbsp;</div><div class="curve-deco"></div></div>
-          <div class="stat-card green"><div class="stat-label">ช่องทางที่มา</div><div class="stat-value">${adsPct!=null ? adsPct+'% Ads' : '-'}</div><div class="stat-sub">สปอนเซอร์ ${fmtNum(latest.sponsored_contacts||0)} · ออร์แกนิก ${fmtNum(latest.organic_contacts||0)}</div><div class="curve-deco"></div></div>
+          <div class="stat-card navy"><div class="stat-label">ผู้ติดต่อทั้งหมด</div><div class="stat-value">${fmtNum(r.total_contacts)}</div><div class="stat-sub">${fmtNum(r.new_contacts)} รายใหม่</div><div class="curve-deco"></div></div>
+          <div class="stat-card pink"><div class="stat-label">อัตราตอบกลับ</div><div class="stat-value">${r.response_rate_pct!=null ? r.response_rate_pct.toFixed(1)+'%' : '-'}</div><div class="stat-sub">&nbsp;</div><div class="curve-deco"></div></div>
+          <div class="stat-card blue"><div class="stat-label">เวลาตอบกลับเฉลี่ย</div><div class="stat-value">${r.avg_response_seconds!=null ? fmtDurationSec(r.avg_response_seconds) : '-'}</div><div class="stat-sub">&nbsp;</div><div class="curve-deco"></div></div>
+          <div class="stat-card green"><div class="stat-label">ช่องทางที่มา</div><div class="stat-value">${adsPct!=null ? adsPct+'% Ads' : '-'}</div><div class="stat-sub">สปอนเซอร์ ${fmtNum(r.sponsored_contacts||0)} · ออร์แกนิก ${fmtNum(r.organic_contacts||0)}</div><div class="curve-deco"></div></div>
         </div>
       </div>`;
-
-    document.getElementById('fb-live-history-wrap').style.display = data.length>1 ? 'block' : 'none';
-    renderFbLiveHistoryTable(fbLiveHistoryRows);
+    }).join('');
   }catch(e){
     console.error('load fb live snapshot failed', e);
     panel.style.display = 'none';
   }
 }
-function renderFbLiveHistoryTable(rows){
-  // Skip the latest pull — it's already shown as the big card above.
-  const list = rows.slice(1);
-  document.getElementById('fb-live-history-body').innerHTML = list.map(r=>`
-    <tr>
-      <td>${new Date(r.fetched_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</td>
-      <td>${fmtDate(r.period_start)} – ${fmtDate(r.period_end)}</td>
-      <td>${fmtNum(r.total_contacts)}</td>
-      <td>${fmtNum(r.new_contacts)}</td>
-      <td>${fmtNum(r.organic_contacts)}</td>
-      <td>${fmtNum(r.sponsored_contacts)}</td>
-      <td>${r.response_rate_pct!=null ? r.response_rate_pct.toFixed(1)+'%' : '-'}</td>
-      <td>${r.avg_response_seconds!=null ? fmtDurationSec(r.avg_response_seconds) : '-'}</td>
-    </tr>
-  `).join('') || '<tr><td colspan="8" style="color:var(--grey-400);text-align:center;">ไม่มีประวัติเก่ากว่านี้</td></tr>';
-}
-function applyFbLiveHistoryDateFilter(){
-  const fromF = document.getElementById('fb-live-filter-from').value;
-  const toF = document.getElementById('fb-live-filter-to').value;
-  document.getElementById('fb-live-filter-clear').style.display = (fromF||toF) ? 'inline-flex' : 'none';
-  let rows = fbLiveHistoryRows.slice(1);
-  if(fromF) rows = rows.filter(r=> r.fetched_at && r.fetched_at.slice(0,10) >= fromF);
-  if(toF) rows = rows.filter(r=> r.fetched_at && r.fetched_at.slice(0,10) <= toF);
-  document.getElementById('fb-live-history-body').innerHTML = rows.map(r=>`
-    <tr>
-      <td>${new Date(r.fetched_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</td>
-      <td>${fmtDate(r.period_start)} – ${fmtDate(r.period_end)}</td>
-      <td>${fmtNum(r.total_contacts)}</td>
-      <td>${fmtNum(r.new_contacts)}</td>
-      <td>${fmtNum(r.organic_contacts)}</td>
-      <td>${fmtNum(r.sponsored_contacts)}</td>
-      <td>${r.response_rate_pct!=null ? r.response_rate_pct.toFixed(1)+'%' : '-'}</td>
-      <td>${r.avg_response_seconds!=null ? fmtDurationSec(r.avg_response_seconds) : '-'}</td>
-    </tr>
-  `).join('') || '<tr><td colspan="8" style="color:var(--grey-400);text-align:center;">ไม่มีข้อมูลในช่วงที่เลือก</td></tr>';
-}
-let lineOaHistoryRows = [];
 async function loadAndRenderLineOa(){
   const panel = document.getElementById('line-oa-panel');
-  document.getElementById('line-oa-filter-from').value = '';
-  document.getElementById('line-oa-filter-to').value = '';
-  document.getElementById('line-oa-filter-clear').style.display = 'none';
   try{
-    // Every pull is kept as its own row (no overwrite), so this is the full
-    // history for the branch — newest first.
     const { data, error } = await supa
       .from('line_oa_snapshot')
       .select('branch_name,period_days,friends_target_reach,friends_added,blocked,active_chats,messages_received,messages_sent,broadcast_sent,fetched_at')
       .eq('branch_name', currentBranch)
-      .order('fetched_at', { ascending: false });
+      .maybeSingle();
     if(error) throw error;
-    if(!data || data.length === 0){ panel.style.display = 'none'; lineOaHistoryRows = []; return; }
+    if(!data){ panel.style.display = 'none'; return; }
     panel.style.display = 'block';
-    lineOaHistoryRows = data;
 
-    const latest = data[0];
     document.getElementById('line-oa-fetched-at').textContent =
-      'ดึงล่าสุด: ' + new Date(latest.fetched_at).toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'});
+      'ดึงล่าสุด: ' + new Date(data.fetched_at).toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'});
 
-    document.getElementById('line-friends').textContent = fmtNum(latest.friends_target_reach);
-    document.getElementById('line-friends-sub').textContent = `เพิ่มเพื่อนสะสม ${fmtNum(latest.friends_added)} · บล็อค ${fmtNum(latest.blocked)}`;
-    document.getElementById('line-active-chats').textContent = fmtNum(latest.active_chats);
-    document.getElementById('line-msg-received').textContent = fmtNum(latest.messages_received);
-    document.getElementById('line-msg-sent').textContent = fmtNum(latest.messages_sent);
+    document.getElementById('line-friends').textContent = fmtNum(data.friends_target_reach);
+    document.getElementById('line-friends-sub').textContent = `เพิ่มเพื่อนสะสม ${fmtNum(data.friends_added)} · บล็อค ${fmtNum(data.blocked)}`;
+    document.getElementById('line-active-chats').textContent = fmtNum(data.active_chats);
+    document.getElementById('line-msg-received').textContent = fmtNum(data.messages_received);
+    document.getElementById('line-msg-sent').textContent = fmtNum(data.messages_sent);
 
     document.getElementById('line-oa-table-body').innerHTML = `
-      <tr><td>เพื่อนทั้งหมด (ทาร์เก็ตรีช)</td><td>${fmtNum(latest.friends_target_reach)}</td></tr>
-      <tr><td>เพิ่มเพื่อนสะสม (${latest.period_days} วัน)</td><td>${fmtNum(latest.friends_added)}</td></tr>
-      <tr><td>บล็อค</td><td>${fmtNum(latest.blocked)}</td></tr>
-      <tr><td>แอคทีฟแชท</td><td>${fmtNum(latest.active_chats)}</td></tr>
-      <tr><td>ข้อความที่ได้รับ (แชท)</td><td>${fmtNum(latest.messages_received)}</td></tr>
-      <tr><td>ข้อความที่ส่ง (แชท)</td><td>${fmtNum(latest.messages_sent)}</td></tr>
-      <tr><td>บรอดแคสต์ที่ส่ง</td><td>${fmtNum(latest.broadcast_sent)}</td></tr>
+      <tr><td>เพื่อนทั้งหมด (ทาร์เก็ตรีช)</td><td>${fmtNum(data.friends_target_reach)}</td></tr>
+      <tr><td>เพิ่มเพื่อนสะสม (${data.period_days} วัน)</td><td>${fmtNum(data.friends_added)}</td></tr>
+      <tr><td>บล็อค</td><td>${fmtNum(data.blocked)}</td></tr>
+      <tr><td>แอคทีฟแชท</td><td>${fmtNum(data.active_chats)}</td></tr>
+      <tr><td>ข้อความที่ได้รับ (แชท)</td><td>${fmtNum(data.messages_received)}</td></tr>
+      <tr><td>ข้อความที่ส่ง (แชท)</td><td>${fmtNum(data.messages_sent)}</td></tr>
+      <tr><td>บรอดแคสต์ที่ส่ง</td><td>${fmtNum(data.broadcast_sent)}</td></tr>
     `;
-
-    document.getElementById('line-oa-history-wrap').style.display = data.length>1 ? 'block' : 'none';
-    renderLineOaHistoryTable(lineOaHistoryRows);
   }catch(e){
     console.error('load line oa snapshot failed', e);
     panel.style.display = 'none';
   }
-}
-function renderLineOaHistoryTable(rows){
-  // Skip the latest pull — it's already shown as the big stat cards above.
-  const list = rows.slice(1);
-  document.getElementById('line-oa-history-body').innerHTML = list.map(r=>`
-    <tr>
-      <td>${new Date(r.fetched_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</td>
-      <td>${fmtNum(r.friends_target_reach)}</td>
-      <td>${fmtNum(r.active_chats)}</td>
-      <td>${fmtNum(r.messages_received)}</td>
-      <td>${fmtNum(r.messages_sent)}</td>
-      <td>${fmtNum(r.broadcast_sent)}</td>
-    </tr>
-  `).join('') || '<tr><td colspan="6" style="color:var(--grey-400);text-align:center;">ไม่มีประวัติเก่ากว่านี้</td></tr>';
-}
-function applyLineOaHistoryDateFilter(){
-  const fromF = document.getElementById('line-oa-filter-from').value;
-  const toF = document.getElementById('line-oa-filter-to').value;
-  document.getElementById('line-oa-filter-clear').style.display = (fromF||toF) ? 'inline-flex' : 'none';
-  let rows = lineOaHistoryRows.slice(1);
-  if(fromF) rows = rows.filter(r=> r.fetched_at && r.fetched_at.slice(0,10) >= fromF);
-  if(toF) rows = rows.filter(r=> r.fetched_at && r.fetched_at.slice(0,10) <= toF);
-  document.getElementById('line-oa-history-body').innerHTML = rows.map(r=>`
-    <tr>
-      <td>${new Date(r.fetched_at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</td>
-      <td>${fmtNum(r.friends_target_reach)}</td>
-      <td>${fmtNum(r.active_chats)}</td>
-      <td>${fmtNum(r.messages_received)}</td>
-      <td>${fmtNum(r.messages_sent)}</td>
-      <td>${fmtNum(r.broadcast_sent)}</td>
-    </tr>
-  `).join('') || '<tr><td colspan="6" style="color:var(--grey-400);text-align:center;">ไม่มีข้อมูลในช่วงที่เลือก</td></tr>';
 }
 // Each loyalty branch owns exactly one Facebook Page — no cross-branch mixing.
 // A branch with no key here (e.g. CPLEx DEU) simply has no Facebook data yet.
@@ -1510,17 +1321,11 @@ function fmtShortRange(ws, we){
   const bStr = b.toLocaleDateString('th-TH', dOpt);
   return aStr + ' – ' + bStr;
 }
-let fbReportAllRows = [];
-let fbReportCurrentPage = null;
 async function loadAndRenderFbReport(){
   const panel = document.getElementById('fb-report-panel');
   const fbPage = BRANCH_TO_FB_PAGE[currentBranch];
-  document.getElementById('fb-report-filter-from').value = '';
-  document.getElementById('fb-report-filter-to').value = '';
-  document.getElementById('fb-report-filter-clear').style.display = 'none';
   if(!fbPage){
     panel.style.display = 'block';
-    fbReportAllRows = []; fbReportCurrentPage = null;
     document.getElementById('fb-report-period').textContent = `สาขา ${currentBranch} ยังไม่ได้เชื่อมต่อ Facebook Page`;
     document.getElementById('fb-report-chart').innerHTML = '';
     document.getElementById('fb-report-table-body').innerHTML = '';
@@ -1533,31 +1338,13 @@ async function loadAndRenderFbReport(){
       .eq('page_name', fbPage)
       .order('week_start', { ascending: true });
     if(error) throw error;
-    if(!data || data.length === 0){ panel.style.display = 'none'; fbReportAllRows = []; fbReportCurrentPage = null; return; }
+    if(!data || data.length === 0){ panel.style.display = 'none'; return; }
     panel.style.display = 'block';
-    fbReportAllRows = data;
-    fbReportCurrentPage = fbPage;
     renderFbReportRows(data, fbPage);
   }catch(e){
     console.error('load fb weekly report failed', e);
     panel.style.display = 'none';
   }
-}
-function applyFbReportDateFilter(){
-  if(!fbReportCurrentPage) return;
-  const fromF = document.getElementById('fb-report-filter-from').value;
-  const toF = document.getElementById('fb-report-filter-to').value;
-  document.getElementById('fb-report-filter-clear').style.display = (fromF||toF) ? 'inline-flex' : 'none';
-  let rows = [...fbReportAllRows];
-  if(fromF) rows = rows.filter(r=> r.week_end && r.week_end >= fromF);
-  if(toF) rows = rows.filter(r=> r.week_start && r.week_start <= toF);
-  if(!rows.length){
-    document.getElementById('fb-report-period').textContent = `${fbReportCurrentPage} — ไม่มีข้อมูลในช่วงวันที่ที่เลือก`;
-    document.getElementById('fb-report-chart').innerHTML = '';
-    document.getElementById('fb-report-table-body').innerHTML = '';
-    return;
-  }
-  renderFbReportRows(rows, fbReportCurrentPage);
 }
 function renderFbReportRows(rows, fbPage){
   if(!rows.length) return;
@@ -1631,13 +1418,8 @@ function populateTypeFilter(){
 function renderTransactions(){
   const q = (document.getElementById('tx-search').value||'').trim().toLowerCase();
   const typeF = document.getElementById('tx-filter-type').value;
-  const fromF = document.getElementById('tx-filter-from').value;
-  const toF = document.getElementById('tx-filter-to').value;
-  document.getElementById('tx-filter-clear').style.display = (fromF||toF) ? 'inline-flex' : 'none';
   let list = [...txs];
   if(typeF) list = list.filter(t=>t.type===typeF);
-  if(fromF) list = list.filter(t=> t.date && t.date >= fromF);
-  if(toF) list = list.filter(t=> t.date && t.date <= toF);
   if(q) list = list.filter(t=> [t.customerName,t.userId,t.fullName].join(' ').toLowerCase().includes(q));
   list.sort((a,b)=> (b.date||'').localeCompare(a.date||''));
   document.getElementById('tx-empty').style.display = list.length? 'none':'block';
@@ -1835,38 +1617,6 @@ function renderAll(){
 document.getElementById('cust-search').addEventListener('input', ()=>{ if(currentView==='customers') renderCustomers(); });
 document.getElementById('tx-search').addEventListener('input', ()=>{ if(currentView==='transactions') renderTransactions(); });
 document.getElementById('tx-filter-type').addEventListener('change', ()=>{ if(currentView==='transactions') renderTransactions(); });
-document.getElementById('tx-filter-from').addEventListener('change', ()=>{ if(currentView==='transactions') renderTransactions(); });
-document.getElementById('tx-filter-to').addEventListener('change', ()=>{ if(currentView==='transactions') renderTransactions(); });
-document.getElementById('tx-filter-clear').addEventListener('click', ()=>{
-  document.getElementById('tx-filter-from').value = '';
-  document.getElementById('tx-filter-to').value = '';
-  if(currentView==='transactions') renderTransactions();
-});
-document.getElementById('fb-report-filter-from').addEventListener('change', applyFbReportDateFilter);
-document.getElementById('fb-report-filter-to').addEventListener('change', applyFbReportDateFilter);
-document.getElementById('fb-report-filter-clear').addEventListener('click', ()=>{
-  document.getElementById('fb-report-filter-from').value = '';
-  document.getElementById('fb-report-filter-to').value = '';
-  applyFbReportDateFilter();
-});
-document.getElementById('fb-live-filter-from').addEventListener('change', applyFbLiveHistoryDateFilter);
-document.getElementById('fb-live-filter-to').addEventListener('change', applyFbLiveHistoryDateFilter);
-document.getElementById('fb-live-filter-clear').addEventListener('click', ()=>{
-  document.getElementById('fb-live-filter-from').value = '';
-  document.getElementById('fb-live-filter-to').value = '';
-  applyFbLiveHistoryDateFilter();
-});
-document.getElementById('line-oa-filter-from').addEventListener('change', applyLineOaHistoryDateFilter);
-document.getElementById('line-oa-filter-to').addEventListener('change', applyLineOaHistoryDateFilter);
-document.getElementById('line-oa-filter-clear').addEventListener('click', ()=>{
-  document.getElementById('line-oa-filter-from').value = '';
-  document.getElementById('line-oa-filter-to').value = '';
-  applyLineOaHistoryDateFilter();
-});
-document.getElementById('dash-period-preset').addEventListener('change', applyDashPeriodPreset);
-document.getElementById('dash-period-from').addEventListener('change', ()=>{ if(currentView==='dashboard') renderDashboard(); });
-document.getElementById('dash-period-to').addEventListener('change', ()=>{ if(currentView==='dashboard') renderDashboard(); });
-applyDashPeriodPreset();
 window.addEventListener('hashchange', ()=>{ initHashView(); renderAll(); });
 
 /* ============ I18N (TH / EN) ============ */
