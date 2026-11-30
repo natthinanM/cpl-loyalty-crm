@@ -553,6 +553,12 @@
           <input type="text" id="tx-search" placeholder="ค้นหาชื่อลูกค้า, ID ผู้ใช้...">
         </div>
         <select class="filter-select" id="tx-filter-type"><option value="">ประเภททั้งหมด</option></select>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="date" id="tx-filter-from" class="filter-select" style="width:auto;" title="ตั้งแต่วันที่">
+          <span style="color:var(--grey-400);font-size:13px;">–</span>
+          <input type="date" id="tx-filter-to" class="filter-select" style="width:auto;" title="ถึงวันที่">
+          <button class="btn btn-outline btn-sm" id="tx-filter-clear" title="ล้างตัวกรองวันที่" style="display:none;">&times; ล้างวันที่</button>
+        </div>
         <button class="btn btn-outline btn-sm" onclick="exportCSV('transactions')">ส่งออก CSV</button>
       </div>
       <div class="panel" style="padding:0;overflow-x:auto;">
@@ -1418,8 +1424,13 @@ function populateTypeFilter(){
 function renderTransactions(){
   const q = (document.getElementById('tx-search').value||'').trim().toLowerCase();
   const typeF = document.getElementById('tx-filter-type').value;
+  const fromF = document.getElementById('tx-filter-from').value;
+  const toF = document.getElementById('tx-filter-to').value;
+  document.getElementById('tx-filter-clear').style.display = (fromF||toF) ? 'inline-flex' : 'none';
   let list = [...txs];
   if(typeF) list = list.filter(t=>t.type===typeF);
+  if(fromF) list = list.filter(t=> t.date && t.date >= fromF);
+  if(toF) list = list.filter(t=> t.date && t.date <= toF);
   if(q) list = list.filter(t=> [t.customerName,t.userId,t.fullName].join(' ').toLowerCase().includes(q));
   list.sort((a,b)=> (b.date||'').localeCompare(a.date||''));
   document.getElementById('tx-empty').style.display = list.length? 'none':'block';
@@ -1617,6 +1628,13 @@ function renderAll(){
 document.getElementById('cust-search').addEventListener('input', ()=>{ if(currentView==='customers') renderCustomers(); });
 document.getElementById('tx-search').addEventListener('input', ()=>{ if(currentView==='transactions') renderTransactions(); });
 document.getElementById('tx-filter-type').addEventListener('change', ()=>{ if(currentView==='transactions') renderTransactions(); });
+document.getElementById('tx-filter-from').addEventListener('change', ()=>{ if(currentView==='transactions') renderTransactions(); });
+document.getElementById('tx-filter-to').addEventListener('change', ()=>{ if(currentView==='transactions') renderTransactions(); });
+document.getElementById('tx-filter-clear').addEventListener('click', ()=>{
+  document.getElementById('tx-filter-from').value = '';
+  document.getElementById('tx-filter-to').value = '';
+  if(currentView==='transactions') renderTransactions();
+});
 window.addEventListener('hashchange', ()=>{ initHashView(); renderAll(); });
 
 /* ============ I18N (TH / EN) ============ */
