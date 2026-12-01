@@ -1440,25 +1440,40 @@ async function loadAndRenderCompetitors(){
     renderHBarChart('competitors-chart-countries', competitorsRowsCache
       .filter(c=>c.countries_claimed_count!=null)
       .map(c=>({ label:c.name, value:c.countries_claimed_count })));
-    document.getElementById('competitors-cards').innerHTML = competitorsRowsCache.map(c => {
-      const advLabel = c.is_self ? 'จุดแข็งของ CPL-Inter เทียบคู่แข่งทั้งหมด' : 'ข้อได้เปรียบ (เทียบกับ CPL-Inter)';
-      const disLabel = c.is_self ? 'จุดที่ CPL-Inter ยังตามหลังคู่แข่ง' : 'ข้อเสียเปรียบ (เทียบกับ CPL-Inter)';
-      const fields = [...COMPETITOR_FIELDS, { key:'advantages', label:advLabel }, { key:'disadvantages', label:disLabel }];
+    document.getElementById('competitors-cards').innerHTML = competitorsRowsCache.map((c, idx) => {
+      const advLabel = c.is_self ? 'จุดแข็งของ CPL-Inter เทียบคู่แข่งทั้งหมด' : 'ข้อได้เปรียบเทียบกับ CPL-Inter';
+      const disLabel = c.is_self ? 'จุดที่ CPL-Inter ยังตามหลังคู่แข่ง' : 'ข้อเสียเปรียบเทียบกับ CPL-Inter';
       return `
       <div style="border:2px solid var(--ink);border-radius:14px;padding:16px;${c.is_self ? 'background:var(--yellow);' : ''}">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
-          <div style="font-weight:800;font-size:16px;">${c.is_self ? '⭐ ' : ''}${escHtml(c.name)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+          <div style="font-weight:800;font-size:17px;">${c.is_self ? '⭐ ' : ''}${escHtml(c.name)}</div>
           <div style="font-size:12px;color:var(--grey-500,#888);text-align:right;">
-            ${c.website ? 'เว็บไซต์: '+escHtml(c.website) : ''}${c.social_media ? '<br>'+escHtml(c.social_media) : ''}
+            ${c.website ? escHtml(c.website) : ''}
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;">
-          ${fields.map(f => `
-            <div>
-              <div style="font-size:11px;font-weight:700;color:var(--grey-500,#888);text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px;">${escHtml(f.label)}</div>
-              <div style="font-size:13.5px;white-space:pre-line;line-height:1.5;">${escHtml(c[f.key] || 'ไม่ระบุ')}</div>
-            </div>
-          `).join('')}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:14px;">
+          <div>
+            <div style="font-size:11.5px;font-weight:800;color:var(--green);text-transform:uppercase;letter-spacing:.3px;margin-bottom:6px;">👍 ${escHtml(advLabel)}</div>
+            ${renderBulletList(c.advantages)}
+          </div>
+          <div>
+            <div style="font-size:11.5px;font-weight:800;color:var(--pink);text-transform:uppercase;letter-spacing:.3px;margin-bottom:6px;">👎 ${escHtml(disLabel)}</div>
+            ${renderBulletList(c.disadvantages)}
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" style="padding-left:0;" onclick="toggleCompetitorDetails(${idx})">
+          <span id="competitor-toggle-label-${idx}">ดูรายละเอียดเพิ่มเติม ▾</span>
+        </button>
+        <div id="competitor-details-${idx}" style="display:none;margin-top:10px;padding-top:14px;border-top:2px dashed var(--ink-10,rgba(0,0,0,.12));">
+          <div style="font-size:12px;color:var(--grey-500,#888);margin-bottom:12px;">${c.social_media ? escHtml(c.social_media) : ''}</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;">
+            ${COMPETITOR_FIELDS.map(f => `
+              <div>
+                <div style="font-size:11px;font-weight:700;color:var(--grey-500,#888);text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px;">${escHtml(f.label)}</div>
+                <div style="font-size:13.5px;white-space:pre-line;line-height:1.5;">${escHtml(c[f.key] || 'ไม่ระบุ')}</div>
+              </div>
+            `).join('')}
+          </div>
         </div>
       </div>
     `;
@@ -1469,6 +1484,21 @@ async function loadAndRenderCompetitors(){
     empty.style.display = 'none';
     competitorsRowsCache = [];
   }
+}
+// Renders text like "• point one\n• point two" as a bullet list; falls back
+// to a plain line when there's no "•" separated content.
+function renderBulletList(text){
+  if(!text || !text.trim()) return '<div style="font-size:13.5px;color:var(--grey-400);">ไม่ระบุ</div>';
+  const items = text.split('\n').map(s=>s.replace(/^•\s*/,'').trim()).filter(Boolean);
+  if(items.length <= 1) return `<div style="font-size:13.5px;line-height:1.5;">${escHtml(items[0]||text)}</div>`;
+  return `<ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.6;">${items.map(i=>`<li>${escHtml(i)}</li>`).join('')}</ul>`;
+}
+function toggleCompetitorDetails(idx){
+  const el = document.getElementById('competitor-details-'+idx);
+  const label = document.getElementById('competitor-toggle-label-'+idx);
+  const open = el.style.display !== 'none';
+  el.style.display = open ? 'none' : 'block';
+  label.textContent = open ? 'ดูรายละเอียดเพิ่มเติม ▾' : 'ซ่อนรายละเอียด ▲';
 }
 // Each loyalty branch owns exactly one Facebook Page — no cross-branch mixing.
 // A branch with no key here (e.g. CPLEx DEU) simply has no Facebook data yet.
