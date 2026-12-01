@@ -1426,7 +1426,7 @@ async function loadAndRenderCompetitors(){
   try{
     const { data, error } = await supa
       .from('competitors')
-      .select('name,website,social_media,fb_content_focus,countries_served,countries_top_interest,price_rate_web,price_rate_fb,services,min_weight,delivery_time,notes,advantages,disadvantages,is_self,social_channels_count,countries_claimed_count')
+      .select('name,website,social_media,summary,fb_content_focus,countries_served,countries_top_interest,price_rate_web,price_rate_fb,services,min_weight,delivery_time,notes,advantages,disadvantages,is_self,social_channels_count,countries_claimed_count')
       .eq('branch_name', currentBranch)
       .order('sort_order', { ascending: true });
     if(error) throw error;
@@ -1451,6 +1451,7 @@ async function loadAndRenderCompetitors(){
             ${c.website ? escHtml(c.website) : ''}
           </div>
         </div>
+        ${c.summary ? `<div style="font-size:14px;line-height:1.55;margin-bottom:14px;${c.is_self?'':'color:var(--ink);'}">${escHtml(c.summary)}</div>` : ''}
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:14px;">
           <div>
             <div style="font-size:11.5px;font-weight:800;color:var(--green);text-transform:uppercase;letter-spacing:.3px;margin-bottom:6px;">👍 ${escHtml(advLabel)}</div>
@@ -1876,9 +1877,9 @@ function buildExportData(kind){
   }
   if(kind==='competitors'){
     if(!competitorsRowsCache.length) return null;
-    const headers = ['Competitor','Website','Social media','Social channels (count)','Countries claimed (count)', ...COMPETITOR_FIELDS.map(f=>f.label), 'Advantages vs CPL-Inter', 'Disadvantages vs CPL-Inter'];
+    const headers = ['Competitor','Website','Summary','Social media','Social channels (count)','Countries claimed (count)', ...COMPETITOR_FIELDS.map(f=>f.label), 'Advantages vs CPL-Inter', 'Disadvantages vs CPL-Inter'];
     const rows = competitorsRowsCache.map(c=>[
-      c.name, c.website, c.social_media, c.social_channels_count, c.countries_claimed_count,
+      c.name, c.website, c.summary, c.social_media, c.social_channels_count, c.countries_claimed_count,
       ...COMPETITOR_FIELDS.map(f=>c[f.key]), c.advantages, c.disadvantages,
     ]);
     return { headers, rows, filename: currentBranch.replace(/\s+/g,'_') + '_competitors', title: `เปรียบเทียบคู่แข่ง — ${currentBranch}` };
