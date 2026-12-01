@@ -1426,7 +1426,7 @@ async function loadAndRenderCompetitors(){
   try{
     const { data, error } = await supa
       .from('competitors')
-      .select('name,website,social_media,fb_content_focus,countries_served,countries_top_interest,price_rate_web,price_rate_fb,services,min_weight,delivery_time,notes,social_channels_count,countries_claimed_count')
+      .select('name,website,social_media,fb_content_focus,countries_served,countries_top_interest,price_rate_web,price_rate_fb,services,min_weight,delivery_time,notes,advantages,disadvantages,is_self,social_channels_count,countries_claimed_count')
       .eq('branch_name', currentBranch)
       .order('sort_order', { ascending: true });
     if(error) throw error;
@@ -1440,16 +1440,20 @@ async function loadAndRenderCompetitors(){
     renderHBarChart('competitors-chart-countries', competitorsRowsCache
       .filter(c=>c.countries_claimed_count!=null)
       .map(c=>({ label:c.name, value:c.countries_claimed_count })));
-    document.getElementById('competitors-cards').innerHTML = competitorsRowsCache.map(c => `
-      <div style="border:2px solid var(--ink);border-radius:14px;padding:16px;">
+    document.getElementById('competitors-cards').innerHTML = competitorsRowsCache.map(c => {
+      const advLabel = c.is_self ? 'จุดแข็งของ CPL-Inter เทียบคู่แข่งทั้งหมด' : 'ข้อได้เปรียบ (เทียบกับ CPL-Inter)';
+      const disLabel = c.is_self ? 'จุดที่ CPL-Inter ยังตามหลังคู่แข่ง' : 'ข้อเสียเปรียบ (เทียบกับ CPL-Inter)';
+      const fields = [...COMPETITOR_FIELDS, { key:'advantages', label:advLabel }, { key:'disadvantages', label:disLabel }];
+      return `
+      <div style="border:2px solid var(--ink);border-radius:14px;padding:16px;${c.is_self ? 'background:var(--yellow);' : ''}">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
-          <div style="font-weight:800;font-size:16px;">${escHtml(c.name)}</div>
+          <div style="font-weight:800;font-size:16px;">${c.is_self ? '⭐ ' : ''}${escHtml(c.name)}</div>
           <div style="font-size:12px;color:var(--grey-500,#888);text-align:right;">
             ${c.website ? 'เว็บไซต์: '+escHtml(c.website) : ''}${c.social_media ? '<br>'+escHtml(c.social_media) : ''}
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;">
-          ${COMPETITOR_FIELDS.map(f => `
+          ${fields.map(f => `
             <div>
               <div style="font-size:11px;font-weight:700;color:var(--grey-500,#888);text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px;">${escHtml(f.label)}</div>
               <div style="font-size:13.5px;white-space:pre-line;line-height:1.5;">${escHtml(c[f.key] || 'ไม่ระบุ')}</div>
@@ -1457,7 +1461,8 @@ async function loadAndRenderCompetitors(){
           `).join('')}
         </div>
       </div>
-    `).join('');
+    `;
+    }).join('');
   }catch(e){
     console.error('load competitors failed', e);
     panel.style.display = 'none';
@@ -1841,9 +1846,10 @@ function buildExportData(kind){
   }
   if(kind==='competitors'){
     if(!competitorsRowsCache.length) return null;
-    const headers = ['Competitor','Website','Social media','Social channels (count)','Countries claimed (count)', ...COMPETITOR_FIELDS.map(f=>f.label)];
+    const headers = ['Competitor','Website','Social media','Social channels (count)','Countries claimed (count)', ...COMPETITOR_FIELDS.map(f=>f.label), 'Advantages vs CPL-Inter', 'Disadvantages vs CPL-Inter'];
     const rows = competitorsRowsCache.map(c=>[
-      c.name, c.website, c.social_media, c.social_channels_count, c.countries_claimed_count, ...COMPETITOR_FIELDS.map(f=>c[f.key]),
+      c.name, c.website, c.social_media, c.social_channels_count, c.countries_claimed_count,
+      ...COMPETITOR_FIELDS.map(f=>c[f.key]), c.advantages, c.disadvantages,
     ]);
     return { headers, rows, filename: currentBranch.replace(/\s+/g,'_') + '_competitors', title: `เปรียบเทียบคู่แข่ง — ${currentBranch}` };
   }
