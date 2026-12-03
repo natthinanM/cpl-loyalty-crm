@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<script>(function(){try{var t=localStorage.getItem('cpl_theme');if(!t)t='canva';if(t&&t!=='waxy')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<script>(function(){try{if(!localStorage.getItem('cpl_theme_v2')){localStorage.setItem('cpl_theme','canva');localStorage.setItem('cpl_theme_v2','1');}var t=localStorage.getItem('cpl_theme');if(!t)t='canva';if(t&&t!=='waxy')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CPL Loyalty CRM</title>
@@ -329,13 +329,13 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 22a10 10 0 1 1 0-20 6 6 0 0 1 0 12c-1 0-2 1-2 2a2 2 0 0 0 2 2"/></svg>
       </button>
       <div class="theme-menu">
-        <div class="theme-opt" data-theme="waxy"><span class="theme-swatch" style="background:linear-gradient(135deg,#F8E45C,#A9DBF5)"></span>สดใส (ค่าเริ่มต้น)</div>
+        <div class="theme-opt" data-theme="waxy"><span class="theme-swatch" style="background:linear-gradient(135deg,#F8E45C,#A9DBF5)"></span>สดใส</div>
         <div class="theme-opt" data-theme="dark"><span class="theme-swatch" style="background:#13151a"></span>โหมดมืด</div>
         <div class="theme-opt" data-theme="classic"><span class="theme-swatch" style="background:#10223E"></span>คลาสสิก</div>
         <div class="theme-opt" data-theme="minimal"><span class="theme-swatch" style="background:#fafafa"></span>มินิมอล</div>
         <div class="theme-opt" data-theme="disney"><span class="theme-swatch" style="background:linear-gradient(135deg,#FF7FC2,#79D6FF)"></span>พาสเทล</div>
         <div class="theme-opt" data-theme="cool"><span class="theme-swatch" style="background:linear-gradient(135deg,#0a0e17,#39c7ff)"></span>Dark Neon</div>
-        <div class="theme-opt" data-theme="canva"><span class="theme-swatch" style="background:linear-gradient(135deg,#8B3DFF,#00C4B4)"></span>Canva</div>
+        <div class="theme-opt" data-theme="canva"><span class="theme-swatch" style="background:linear-gradient(135deg,#8B3DFF,#00C4B4)"></span>Canva (ค่าเริ่มต้น)</div>
       </div>
     </span>
     <span class="lang-toggle"><span class="lang-btn" data-lang="th">TH</span><span class="lang-btn" data-lang="en">EN</span></span>
@@ -381,13 +381,13 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 22a10 10 0 1 1 0-20 6 6 0 0 1 0 12c-1 0-2 1-2 2a2 2 0 0 0 2 2"/></svg>
         </button>
         <div class="theme-menu">
-          <div class="theme-opt" data-theme="waxy"><span class="theme-swatch" style="background:linear-gradient(135deg,#F8E45C,#A9DBF5)"></span>สดใส (ค่าเริ่มต้น)</div>
+          <div class="theme-opt" data-theme="waxy"><span class="theme-swatch" style="background:linear-gradient(135deg,#F8E45C,#A9DBF5)"></span>สดใส</div>
           <div class="theme-opt" data-theme="dark"><span class="theme-swatch" style="background:#13151a"></span>โหมดมืด</div>
           <div class="theme-opt" data-theme="classic"><span class="theme-swatch" style="background:#10223E"></span>คลาสสิก</div>
           <div class="theme-opt" data-theme="minimal"><span class="theme-swatch" style="background:#fafafa"></span>มินิมอล</div>
           <div class="theme-opt" data-theme="disney"><span class="theme-swatch" style="background:linear-gradient(135deg,#FF7FC2,#79D6FF)"></span>พาสเทล</div>
           <div class="theme-opt" data-theme="cool"><span class="theme-swatch" style="background:linear-gradient(135deg,#0a0e17,#39c7ff)"></span>Dark Neon</div>
-          <div class="theme-opt" data-theme="canva"><span class="theme-swatch" style="background:linear-gradient(135deg,#8B3DFF,#00C4B4)"></span>Canva</div>
+          <div class="theme-opt" data-theme="canva"><span class="theme-swatch" style="background:linear-gradient(135deg,#8B3DFF,#00C4B4)"></span>Canva (ค่าเริ่มต้น)</div>
         </div>
       </span>
       <span class="lang-toggle"><span class="lang-btn" data-lang="th">TH</span><span class="lang-btn" data-lang="en">EN</span></span>
@@ -2034,7 +2034,7 @@ document.getElementById('menu-toggle').addEventListener('click', ()=>setNavColla
 /* ============ THEME SWITCHER ============ */
 const THEMES = ['waxy','dark','classic','minimal','disney','cool','canva'];
 function setTheme(t){
-  if(THEMES.indexOf(t)===-1) t = 'waxy';
+  if(THEMES.indexOf(t)===-1) t = 'canva';
   document.documentElement.setAttribute('data-theme', t==='waxy' ? '' : t);
   try{ localStorage.setItem('cpl_theme', t); }catch(e){}
   document.querySelectorAll('.theme-opt').forEach(el=>el.classList.toggle('active', el.dataset.theme===t));
