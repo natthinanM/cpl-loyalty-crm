@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<script>(function(){try{var t=localStorage.getItem('cpl_theme');if(t&&t!=='waxy')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem('cpl_theme');if(!t)t='canva';if(t&&t!=='waxy')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CPL Loyalty CRM</title>
@@ -57,6 +57,13 @@
     --grey-900:#eafcff; --grey-700:#9aa6c0; --grey-400:#6b7690; --grey-200:#202838; --grey-100:#161c29;
     --radius:16px; --border:1.5px solid #39c7ff; --pop:0 0 0 1px #39c7ff,0 0 20px rgba(57,199,255,.3); --shadow-md:0 0 24px rgba(79,216,255,.4);
     --fill:#39c7ff; --fill-text:#06121c; --row-hover:#17202f;
+  }
+  html[data-theme="canva"]{
+    --ink:#1D1C22; --paper:#F7F5FC; --white:#FFFFFF;
+    --green:#00C4B4; --yellow:#FFD666; --brown:#B98A4A; --peach:#FFB199; --pink:#FF7EB3; --sky:#7FD9FF; --blue:#8B3DFF; --orange:#FF9D2E;
+    --navy:#1D1C22; --grey-900:#1D1C22; --grey-700:#5B5970; --grey-400:#9C98B3; --grey-200:#E7E3F5; --grey-100:#F1EEFA;
+    --radius:16px; --border:1px solid #E7E3F5; --pop:0 1px 3px rgba(91,37,186,.08); --shadow-md:0 8px 24px rgba(91,37,186,.14);
+    --fill:#8B3DFF; --fill-text:#ffffff; --row-hover:#F3EEFE;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
@@ -328,6 +335,7 @@
         <div class="theme-opt" data-theme="minimal"><span class="theme-swatch" style="background:#fafafa"></span>มินิมอล</div>
         <div class="theme-opt" data-theme="disney"><span class="theme-swatch" style="background:linear-gradient(135deg,#FF7FC2,#79D6FF)"></span>พาสเทล</div>
         <div class="theme-opt" data-theme="cool"><span class="theme-swatch" style="background:linear-gradient(135deg,#0a0e17,#39c7ff)"></span>Dark Neon</div>
+        <div class="theme-opt" data-theme="canva"><span class="theme-swatch" style="background:linear-gradient(135deg,#8B3DFF,#00C4B4)"></span>Canva</div>
       </div>
     </span>
     <span class="lang-toggle"><span class="lang-btn" data-lang="th">TH</span><span class="lang-btn" data-lang="en">EN</span></span>
@@ -379,6 +387,7 @@
           <div class="theme-opt" data-theme="minimal"><span class="theme-swatch" style="background:#fafafa"></span>มินิมอล</div>
           <div class="theme-opt" data-theme="disney"><span class="theme-swatch" style="background:linear-gradient(135deg,#FF7FC2,#79D6FF)"></span>พาสเทล</div>
           <div class="theme-opt" data-theme="cool"><span class="theme-swatch" style="background:linear-gradient(135deg,#0a0e17,#39c7ff)"></span>Dark Neon</div>
+          <div class="theme-opt" data-theme="canva"><span class="theme-swatch" style="background:linear-gradient(135deg,#8B3DFF,#00C4B4)"></span>Canva</div>
         </div>
       </span>
       <span class="lang-toggle"><span class="lang-btn" data-lang="th">TH</span><span class="lang-btn" data-lang="en">EN</span></span>
@@ -2023,7 +2032,7 @@ document.getElementById('menu-toggle').addEventListener('click', ()=>setNavColla
 (function(){ let c=false; try{ c = localStorage.getItem('cpl_nav_collapsed')==='1'; }catch(e){} if(!c && window.innerWidth<700) c=true; setNavCollapsed(c); })();
 
 /* ============ THEME SWITCHER ============ */
-const THEMES = ['waxy','dark','classic','minimal','disney','cool'];
+const THEMES = ['waxy','dark','classic','minimal','disney','cool','canva'];
 function setTheme(t){
   if(THEMES.indexOf(t)===-1) t = 'waxy';
   document.documentElement.setAttribute('data-theme', t==='waxy' ? '' : t);
@@ -2042,7 +2051,7 @@ document.querySelectorAll('.theme-btn').forEach(btn=>{
 });
 document.querySelectorAll('.theme-opt').forEach(el=>el.addEventListener('click', ()=>setTheme(el.dataset.theme)));
 document.addEventListener('click', ()=>document.querySelectorAll('.theme-menu').forEach(el=>el.classList.remove('open')));
-(function(){ let t='waxy'; try{ t = localStorage.getItem('cpl_theme') || 'waxy'; }catch(e){} setTheme(t); })();
+(function(){ let t='canva'; try{ t = localStorage.getItem('cpl_theme') || 'canva'; }catch(e){} setTheme(t); })();
 
 /* ============ NOTIFICATIONS: UI wiring ============ */
 (function(){
