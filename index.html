@@ -7,7 +7,7 @@
 <title>CPL Loyalty CRM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Maven+Pro:wght@400;500;600;700;800;900&family=Sarabun:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -17,7 +17,7 @@
     --green:#3DBE5A; --yellow:#F8E45C; --brown:#A8573A; --peach:#F6A57A; --pink:#F7B3DC; --sky:#A9DBF5; --blue:#1E88E5; --orange:#EA9243;
     --navy:#111111; --grey-900:#111111; --grey-700:#4a4a4a; --grey-400:#8a8a8a; --grey-200:#d9d6cc; --grey-100:#F3F0E6;
     --radius:22px; --border:2px solid var(--ink); --pop:4px 4px 0 var(--ink); --shadow-md:6px 6px 0 var(--ink);
-    --sans:'Archivo','IBM Plex Sans Thai',sans-serif; --serif:'Instrument Serif',Georgia,serif;
+    --sans:'Maven Pro','Sarabun',sans-serif; --serif:'Instrument Serif',Georgia,serif;
     --fill:#111111; --fill-text:#ffffff; --row-hover:#FFF8D9;
   }
 
@@ -1816,8 +1816,8 @@ function exportCSVFile(filename, aoa){
   URL.revokeObjectURL(url);
 }
 // PDF export via the browser's own print dialog ("Save as PDF") — this avoids
-// bundling a PDF library and renders Thai text correctly using the same
-// IBM Plex Sans Thai font the app already loads.
+// bundling a PDF library and renders Thai text correctly using CPL Inter's
+// CI fonts (Maven Pro / Sarabun) the app already loads.
 function exportPDFFile(title, headers, rows){
   const win = window.open('', '_blank');
   if(!win){ toast('เบราว์เซอร์บล็อกหน้าต่างป๊อปอัป กรุณาอนุญาตป๊อปอัปแล้วลองใหม่อีกครั้ง'); return; }
@@ -1827,9 +1827,9 @@ function exportPDFFile(title, headers, rows){
   win.document.write(`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8">
 <title>${esc(title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Maven+Pro:wght@400;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-  body{font-family:'IBM Plex Sans Thai',sans-serif;padding:24px;color:#111;}
+  body{font-family:'Maven Pro','Sarabun',sans-serif;padding:24px;color:#111;}
   h1{font-size:18px;margin:0 0 14px;}
   table{width:100%;border-collapse:collapse;font-size:12px;}
   th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;}
