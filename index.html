@@ -1674,7 +1674,14 @@ function fmtMonthLabel(monthStr){
 }
 function lastDayOfMonth(monthStr){
   const d = new Date(monthStr+'T00:00:00');
-  return new Date(d.getFullYear(), d.getMonth()+1, 0).toISOString().slice(0,10);
+  const last = new Date(d.getFullYear(), d.getMonth()+1, 0);
+  // Build the yyyy-mm-dd string from local date parts rather than
+  // toISOString() (which converts to UTC and shifts the date back a day
+  // for timezones ahead of UTC, e.g. Asia/Bangkok — turning "30" into "29").
+  const yyyy = last.getFullYear();
+  const mm = String(last.getMonth()+1).padStart(2,'0');
+  const dd = String(last.getDate()).padStart(2,'0');
+  return `${yyyy}-${mm}-${dd}`;
 }
 
 // Picking a month in the dropdown is just a shortcut that sets the date
