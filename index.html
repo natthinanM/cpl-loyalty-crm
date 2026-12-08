@@ -515,17 +515,30 @@
       <div class="panel" id="fb-content-panel" style="display:none;">
         <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <span>สรุปเนื้อหา Facebook (โพสต์)<span class="branch-chip"></span></span>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <select id="fbc-month-select" class="btn btn-outline btn-sm" style="font-weight:600;cursor:pointer;" onchange="onFbContentMonthChange(this.value)"></select>
-            <div class="export-menu-wrap">
-              <button class="btn btn-outline btn-sm" onclick="toggleExportMenu(event,'fb-content')">ส่งออก ▾</button>
-              <div class="export-menu" id="export-menu-fb-content">
-                <a href="#" onclick="event.preventDefault();doExport('fb-content','xlsx');closeExportMenus();">Excel (.xlsx)</a>
-                <a href="#" onclick="event.preventDefault();doExport('fb-content','csv');closeExportMenus();">CSV (.csv)</a>
-                <a href="#" onclick="event.preventDefault();doExport('fb-content','pdf');closeExportMenus();">PDF (.pdf)</a>
-              </div>
+          <div class="export-menu-wrap">
+            <button class="btn btn-outline btn-sm" onclick="toggleExportMenu(event,'fb-content')">ส่งออก ▾</button>
+            <div class="export-menu" id="export-menu-fb-content">
+              <a href="#" onclick="event.preventDefault();doExport('fb-content','xlsx');closeExportMenus();">Excel (.xlsx)</a>
+              <a href="#" onclick="event.preventDefault();doExport('fb-content','csv');closeExportMenus();">CSV (.csv)</a>
+              <a href="#" onclick="event.preventDefault();doExport('fb-content','pdf');closeExportMenus();">PDF (.pdf)</a>
             </div>
           </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;background:var(--grey-100,#f4f4f4);border:2px solid var(--ink);border-radius:12px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:12px;font-weight:700;color:var(--grey-700,#555);" for="fbc-month-select">เดือน</label>
+            <select id="fbc-month-select" class="btn btn-outline btn-sm" style="font-weight:600;cursor:pointer;" onchange="onFbContentMonthChange(this.value)"></select>
+          </div>
+          <div style="width:1px;align-self:stretch;background:var(--ink);opacity:0.15;"></div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:12px;font-weight:700;color:var(--grey-700,#555);" for="fbc-date-from">ตั้งแต่วันที่</label>
+            <input type="date" id="fbc-date-from" class="btn btn-outline btn-sm" style="font-weight:600;" onchange="onFbContentDateRangeChange()">
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:12px;font-weight:700;color:var(--grey-700,#555);" for="fbc-date-to">ถึงวันที่</label>
+            <input type="date" id="fbc-date-to" class="btn btn-outline btn-sm" style="font-weight:600;" onchange="onFbContentDateRangeChange()">
+          </div>
+          <button class="btn btn-outline btn-sm" type="button" onclick="resetFbContentDateRange()">ล้างช่วงวันที่</button>
         </div>
         <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;" id="fb-content-period"></div>
         <div id="fbc-inbox-box" style="display:none;border:2px solid var(--ink);border-radius:14px;padding:14px 16px;margin-bottom:16px;background:var(--sky,#eaf6ff);">
@@ -1648,21 +1661,54 @@ function renderFbReportRows(rows, fbPage){
       <span><span style="display:inline-block;width:10px;height:10px;background:var(--yellow);border:1px solid var(--ink);border-radius:2px;margin-right:5px;vertical-align:middle;"></span>ออร์แกนิก</span>
     </div>`;
 }
-let fbContentRowsCache = [];    // rows for the CURRENTLY SELECTED month only (used by export)
-let fbContentMonthCache = '';   // currently selected month (yyyy-mm-dd)
+let fbContentRowsCache = [];    // rows for the CURRENTLY SELECTED range only (used by export)
+let fbContentMonthCache = '';   // currently selected month (yyyy-mm-dd), '' when a custom date range is active
 let fbContentAllRowsCache = []; // all months' rows for the current page
 let fbContentInboxRowsCache = []; // all fb_weekly_reports rows for the current page
-let fbContentSelectedMonth = {}; // { [fbPage]: 'yyyy-mm-dd' } remembers selection per page
+let fbContentSelectedMonth = {}; // { [fbPage]: 'yyyy-mm-dd' } remembers month-dropdown selection per page
+let fbContentDateRange = {};     // { [fbPage]: {from:'yyyy-mm-dd', to:'yyyy-mm-dd'} } custom date filter per page
 
 function fmtMonthLabel(monthStr){
   const d = new Date(monthStr+'T00:00:00');
   return isNaN(d) ? monthStr : d.toLocaleDateString('th-TH',{month:'long',year:'numeric'});
 }
+function lastDayOfMonth(monthStr){
+  const d = new Date(monthStr+'T00:00:00');
+  return new Date(d.getFullYear(), d.getMonth()+1, 0).toISOString().slice(0,10);
+}
 
+// Picking a month in the dropdown is just a shortcut that sets the date
+// range to that whole month — the date inputs are always the source of
+// truth for what's actually filtered/shown.
 function onFbContentMonthChange(month){
   const fbPage = BRANCH_TO_FB_PAGE[currentBranch];
-  if(fbPage) fbContentSelectedMonth[fbPage] = month;
-  renderFbContentForSelectedMonth(fbPage);
+  if(!fbPage) return;
+  fbContentSelectedMonth[fbPage] = month;
+  fbContentDateRange[fbPage] = { from: month, to: lastDayOfMonth(month) };
+  document.getElementById('fbc-date-from').value = fbContentDateRange[fbPage].from;
+  document.getElementById('fbc-date-to').value = fbContentDateRange[fbPage].to;
+  renderFbContentForSelectedRange(fbPage);
+}
+
+function onFbContentDateRangeChange(){
+  const fbPage = BRANCH_TO_FB_PAGE[currentBranch];
+  if(!fbPage) return;
+  const from = document.getElementById('fbc-date-from').value;
+  const to = document.getElementById('fbc-date-to').value;
+  if(!from && !to) return;
+  fbContentDateRange[fbPage] = { from: from || '0000-01-01', to: to || '9999-12-31' };
+  // If the manual range no longer matches a whole month, deselect the
+  // month dropdown visually (it stays on whichever option, but the
+  // rendered data now reflects the custom range, not that month).
+  renderFbContentForSelectedRange(fbPage);
+}
+
+function resetFbContentDateRange(){
+  const fbPage = BRANCH_TO_FB_PAGE[currentBranch];
+  if(!fbPage) return;
+  const sel = document.getElementById('fbc-month-select');
+  const month = sel.value || fbContentSelectedMonth[fbPage];
+  if(month) onFbContentMonthChange(month);
 }
 
 async function loadAndRenderFbContent(){
@@ -1687,7 +1733,12 @@ async function loadAndRenderFbContent(){
     const chosen = keepSelection ? fbContentSelectedMonth[fbPage] : months[0];
     fbContentSelectedMonth[fbPage] = chosen;
     sel.innerHTML = months.map(m=>`<option value="${m}"${m===chosen?' selected':''}>${fmtMonthLabel(m)}</option>`).join('');
-    sel.style.display = months.length > 1 ? 'inline-block' : 'none';
+
+    if(!fbContentDateRange[fbPage]){
+      fbContentDateRange[fbPage] = { from: chosen, to: lastDayOfMonth(chosen) };
+    }
+    document.getElementById('fbc-date-from').value = fbContentDateRange[fbPage].from;
+    document.getElementById('fbc-date-to').value = fbContentDateRange[fbPage].to;
   }catch(e){
     console.error('load fb content posts failed', e);
     panel.style.display = 'none';
@@ -1710,7 +1761,7 @@ async function loadAndRenderFbContent(){
     console.error('load fb inbox contacts failed', e);
     fbContentInboxRowsCache = [];
   }
-  renderFbContentForSelectedMonth(fbPage);
+  renderFbContentForSelectedRange(fbPage);
   // Per-post breakdown of who messaged in from which post — built by manually
   // checking each Inbox conversation's "entry point" in Meta Business Suite,
   // since Meta doesn't surface this as an aggregate number anywhere.
@@ -1733,19 +1784,33 @@ async function loadAndRenderFbContent(){
     document.getElementById('fbc-inbox-by-post-wrap').style.display = 'none';
   }
 }
-function renderFbContentForSelectedMonth(fbPage){
-  const selectedMonth = fbContentSelectedMonth[fbPage];
-  const rows = fbContentAllRowsCache.filter(p => p.month === selectedMonth);
+function renderFbContentForSelectedRange(fbPage){
+  const range = fbContentDateRange[fbPage] || {};
+  const from = range.from || '0000-01-01';
+  const to = range.to || '9999-12-31';
+  const rows = fbContentAllRowsCache.filter(p=>{
+    if(!p.published_at) return false;
+    const d = p.published_at.slice(0,10);
+    return d >= from && d <= to;
+  });
   fbContentRowsCache = rows;
-  fbContentMonthCache = selectedMonth;
-  renderFbContentRows(rows, fbPage);
+  // Keep fbContentMonthCache (used by the export filename) set only when the
+  // range exactly matches the selected whole month, otherwise blank it so
+  // exports get a date-range-based filename instead.
+  const selectedMonth = fbContentSelectedMonth[fbPage];
+  const isWholeMonth = selectedMonth && from === selectedMonth && to === lastDayOfMonth(selectedMonth);
+  fbContentMonthCache = isWholeMonth ? selectedMonth : `${from}_to_${to}`;
+  renderFbContentRows(rows, fbPage, from, to);
 
-  // Filter the Inbox-contacts box to the same month the dropdown is showing,
-  // matching on the fb_weekly_reports row whose week_start equals the
-  // selected content month (an exact monthly pull from Meta for that period).
+  // The Inbox-contacts box only has monthly granularity from Meta, so it can
+  // only be shown accurately when the picked date range is a whole month
+  // that matches one of the exact monthly pulls stored in fb_weekly_reports.
   const box = document.getElementById('fbc-inbox-box');
-  const monthRow = selectedMonth && fbContentInboxRowsCache.find(r => r.week_start === selectedMonth);
-  if(!monthRow){ box.style.display = 'none'; return; }
+  const monthRow = fbContentInboxRowsCache.find(r => r.week_start === from && r.week_end === to);
+  if(!monthRow){
+    box.style.display = 'none';
+    return;
+  }
   const totalContacts = Number(monthRow.total_contacts||0);
   const totalNew = Number(monthRow.new_contacts||0);
   const totalOrganic = Number(monthRow.organic_contacts||0);
@@ -1757,9 +1822,10 @@ function renderFbContentForSelectedMonth(fbPage){
   document.getElementById('fbc-inbox-organic').textContent = fmtNum(totalOrganic);
   document.getElementById('fbc-inbox-ads').textContent = fmtNum(totalAds);
 }
-function renderFbContentRows(rows, fbPage){
+function renderFbContentRows(rows, fbPage, from, to){
+  const rangeLabel = (from && to) ? `ช่วง ${fmtShortRange(from, to)} ${new Date(to+'T00:00:00').getFullYear()+543}` : '';
   if(!rows.length){
-    document.getElementById('fb-content-period').textContent = `${fbPage} — ไม่มีข้อมูลเนื้อหาสำหรับเดือนนี้`;
+    document.getElementById('fb-content-period').textContent = `${fbPage} — ไม่มีข้อมูลเนื้อหา${rangeLabel ? ' '+rangeLabel : 'ในช่วงที่เลือก'}`;
     document.getElementById('fbc-total-posts').textContent = '0';
     document.getElementById('fbc-post-mix').textContent = '';
     document.getElementById('fbc-total-views').textContent = '0';
@@ -1770,7 +1836,7 @@ function renderFbContentRows(rows, fbPage){
     document.getElementById('fb-content-table-body').innerHTML = '';
     return;
   }
-  document.getElementById('fb-content-period').textContent = `${fbPage} — เนื้อหารายเดือน (จากหน้า "เนื้อหา" ใน Meta Business Suite)`;
+  document.getElementById('fb-content-period').textContent = `${fbPage} — เนื้อหา${rangeLabel} (จากหน้า "เนื้อหา" ใน Meta Business Suite)`;
 
   const totalViews = rows.reduce((s,p)=>s+Number(p.views||0),0);
   const totalViewers = rows.reduce((s,p)=>s+Number(p.viewers||0),0);
