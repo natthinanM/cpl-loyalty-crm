@@ -527,9 +527,25 @@
         <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;" id="fb-content-period"></div>
         <div id="fbc-inbox-box" style="display:none;border:2px solid var(--ink);border-radius:14px;padding:14px 16px;margin-bottom:16px;background:var(--sky,#eaf6ff);">
           <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:2px;">💬 ลูกค้าที่ทักเข้ามาทาง Inbox (แยกจากยอดดูโพสต์ด้านล่าง — คนละชุดข้อมูลกัน)</div>
-          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
             <span style="font-size:28px;font-weight:800;" id="fbc-inbox-contacts">0</span>
             <span style="font-size:13px;color:var(--grey-700,#555);" id="fbc-inbox-sub"></span>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <div style="flex:1;min-width:140px;background:var(--white);border:2px solid var(--ink);border-radius:10px;padding:8px 12px;">
+              <div style="font-size:11px;font-weight:700;color:var(--grey-700,#555);">🌱 ออร์แกนิก (ไม่เสียเงิน)</div>
+              <div style="font-size:20px;font-weight:800;" id="fbc-inbox-organic">0</div>
+            </div>
+            <div style="flex:1;min-width:140px;background:var(--white);border:2px solid var(--ink);border-radius:10px;padding:8px 12px;">
+              <div style="font-size:11px;font-weight:700;color:var(--grey-700,#555);">📢 Ads (จากโฆษณา)</div>
+              <div style="font-size:20px;font-weight:800;" id="fbc-inbox-ads">0</div>
+            </div>
+          </div>
+          <div id="fbc-inbox-by-post-wrap" style="display:none;">
+            <div style="font-size:12px;font-weight:700;color:var(--navy);margin:6px 0 6px;">ทักมาจากโพสต์ไหน (ไล่ดูทีละแชทใน Inbox)</div>
+            <table style="margin-bottom:2px;"><thead><tr><th>โพสต์ที่มา</th><th>จำนวนคนทัก</th></tr></thead>
+            <tbody id="fbc-inbox-by-post-body"></tbody></table>
+            <div style="font-size:11px;color:var(--grey-500,#888);margin-top:4px;">* นับจากแชทที่เปิดดูได้และระบุที่มาชัดเจนเท่านั้น แชทอื่นที่ไม่มีข้อมูลที่มาไม่ถูกนับในตารางนี้</div>
           </div>
         </div>
         <div class="panel-title" style="font-size:14px;margin-bottom:10px;">ยอดจากตัวเนื้อหา (โพสต์) — ยอดดู/ผู้ชม/การโต้ตอบ</div>
@@ -1658,21 +1674,54 @@ async function loadAndRenderFbContent(){
   try{
     const { data: inboxRows, error: inboxErr } = await supa
       .from('fb_weekly_reports')
-      .select('week_start,week_end,total_contacts,new_contacts')
+      .select('week_start,week_end,total_contacts,new_contacts,organic_contacts,ads_contacts')
       .eq('page_name', fbPage)
       .order('week_start', { ascending: true });
     if(inboxErr) throw inboxErr;
     const box = document.getElementById('fbc-inbox-box');
-    if(!inboxRows || inboxRows.length === 0){ box.style.display = 'none'; return; }
-    const totalContacts = inboxRows.reduce((s,r)=>s+Number(r.total_contacts||0),0);
-    const totalNew = inboxRows.reduce((s,r)=>s+Number(r.new_contacts||0),0);
-    box.style.display = 'block';
-    document.getElementById('fbc-inbox-contacts').textContent = fmtNum(totalContacts);
-    document.getElementById('fbc-inbox-sub').textContent =
-      `คน ทักเข้ามาทาง Messenger Inbox (${fmtNum(totalNew)} รายใหม่) ช่วง ${fmtShortRange(inboxRows[0].week_start, inboxRows[inboxRows.length-1].week_end)}`;
+    if(!inboxRows || inboxRows.length === 0){ box.style.display = 'none'; }
+    else{
+      // Prefer the single row whose range matches the same month as the
+      // content stats above (an exact monthly pull from Meta), so the two
+      // numbers describe the same period. Fall back to summing all rows
+      // (e.g. ad-hoc weekly pulls) if no such month-aligned row exists yet.
+      const monthRow = fbContentMonthCache && inboxRows.find(r => r.week_start === fbContentMonthCache);
+      const rowsToUse = monthRow ? [monthRow] : inboxRows;
+      const totalContacts = rowsToUse.reduce((s,r)=>s+Number(r.total_contacts||0),0);
+      const totalNew = rowsToUse.reduce((s,r)=>s+Number(r.new_contacts||0),0);
+      const totalOrganic = rowsToUse.reduce((s,r)=>s+Number(r.organic_contacts||0),0);
+      const totalAds = rowsToUse.reduce((s,r)=>s+Number(r.ads_contacts||0),0);
+      box.style.display = 'block';
+      document.getElementById('fbc-inbox-contacts').textContent = fmtNum(totalContacts);
+      document.getElementById('fbc-inbox-sub').textContent =
+        `คน ทักเข้ามาทาง Messenger Inbox (${fmtNum(totalNew)} รายใหม่) ช่วง ${fmtShortRange(rowsToUse[0].week_start, rowsToUse[rowsToUse.length-1].week_end)}`;
+      document.getElementById('fbc-inbox-organic').textContent = fmtNum(totalOrganic);
+      document.getElementById('fbc-inbox-ads').textContent = fmtNum(totalAds);
+    }
   }catch(e){
     console.error('load fb inbox contacts failed', e);
     document.getElementById('fbc-inbox-box').style.display = 'none';
+  }
+  // Per-post breakdown of who messaged in from which post — built by manually
+  // checking each Inbox conversation's "entry point" in Meta Business Suite,
+  // since Meta doesn't surface this as an aggregate number anywhere.
+  try{
+    const { data: bySource, error: srcErr } = await supa
+      .from('fb_inbox_sources')
+      .select('post_caption,contact_count')
+      .eq('page_name', fbPage)
+      .order('contact_count', { ascending: false });
+    const wrap = document.getElementById('fbc-inbox-by-post-wrap');
+    if(srcErr || !bySource || bySource.length === 0){ wrap.style.display = 'none'; }
+    else{
+      wrap.style.display = 'block';
+      document.getElementById('fbc-inbox-by-post-body').innerHTML = bySource.map(r=>`
+        <tr><td>${escapeHtml(r.post_caption||'-')}</td><td>${fmtNum(r.contact_count)}</td></tr>
+      `).join('');
+    }
+  }catch(e){
+    console.error('load fb inbox sources failed', e);
+    document.getElementById('fbc-inbox-by-post-wrap').style.display = 'none';
   }
 }
 function renderFbContentRows(rows, fbPage){
