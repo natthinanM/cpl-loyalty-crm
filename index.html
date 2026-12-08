@@ -512,6 +512,31 @@
         <table><thead><tr><th>ช่วง</th><th>ทั้งหมด</th><th>ใหม่</th><th>ออร์แกนิก</th><th>Ads</th><th>ตอบกลับ</th><th>เวลาตอบกลับ</th></tr></thead>
         <tbody id="fb-report-table-body"></tbody></table>
       </div>
+      <div class="panel" id="fb-content-panel" style="display:none;">
+        <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <span>สรุปเนื้อหา Facebook (โพสต์)<span class="branch-chip"></span></span>
+          <div class="export-menu-wrap">
+            <button class="btn btn-outline btn-sm" onclick="toggleExportMenu(event,'fb-content')">ส่งออก ▾</button>
+            <div class="export-menu" id="export-menu-fb-content">
+              <a href="#" onclick="event.preventDefault();doExport('fb-content','xlsx');closeExportMenus();">Excel (.xlsx)</a>
+              <a href="#" onclick="event.preventDefault();doExport('fb-content','csv');closeExportMenus();">CSV (.csv)</a>
+              <a href="#" onclick="event.preventDefault();doExport('fb-content','pdf');closeExportMenus();">PDF (.pdf)</a>
+            </div>
+          </div>
+        </div>
+        <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;" id="fb-content-period"></div>
+        <div class="stat-grid" style="margin-bottom:16px;">
+          <div class="stat-card navy"><div class="stat-label">โพสต์ทั้งหมด</div><div class="stat-value" id="fbc-total-posts">0</div><div class="stat-sub" id="fbc-post-mix"></div><div class="curve-deco"></div></div>
+          <div class="stat-card orange"><div class="stat-label">ยอดดูรวม</div><div class="stat-value" id="fbc-total-views">0</div><div class="stat-sub">ยอดดู/การเปิดดูทั้งหมด</div><div class="curve-deco"></div></div>
+          <div class="stat-card green"><div class="stat-label">ผู้ชมรวม (Reach)</div><div class="stat-value" id="fbc-total-viewers">0</div><div class="stat-sub">บัญชีที่ไม่ซ้ำกัน</div><div class="curve-deco"></div></div>
+          <div class="stat-card pink"><div class="stat-label">การโต้ตอบรวม</div><div class="stat-value" id="fbc-total-engagement">0</div><div class="stat-sub" id="fbc-engagement-sub"></div><div class="curve-deco"></div></div>
+        </div>
+        <div class="panel-title" style="font-size:14px;margin-bottom:6px;">โพสต์ยอดนิยม (เรียงตามยอดดู)</div>
+        <div id="fbc-top-post" style="margin-bottom:18px;"></div>
+        <div class="panel-title" style="font-size:14px;margin-bottom:10px;">โพสต์ทั้งหมดในเดือน</div>
+        <table><thead><tr><th>วันที่เผยแพร่</th><th>ประเภท</th><th>ข้อความ</th><th>ยอดดู</th><th>ผู้ชม</th><th>โต้ตอบ</th><th>คลิกลิงก์</th></tr></thead>
+        <tbody id="fb-content-table-body"></tbody></table>
+      </div>
     </div>
 
     <!-- LINE OA -->
@@ -1596,6 +1621,84 @@ function renderFbReportRows(rows, fbPage){
       <span><span style="display:inline-block;width:10px;height:10px;background:var(--yellow);border:1px solid var(--ink);border-radius:2px;margin-right:5px;vertical-align:middle;"></span>ออร์แกนิก</span>
     </div>`;
 }
+let fbContentRowsCache = [];
+let fbContentMonthCache = '';
+async function loadAndRenderFbContent(){
+  const panel = document.getElementById('fb-content-panel');
+  const fbPage = BRANCH_TO_FB_PAGE[currentBranch];
+  if(!fbPage){ panel.style.display = 'none'; fbContentRowsCache = []; return; }
+  try{
+    const { data, error } = await supa
+      .from('fb_content_posts')
+      .select('post_id,post_type,caption,published_at,permalink,views,viewers,reactions,comments,shares,link_clicks,total_clicks,month')
+      .eq('page_name', fbPage)
+      .order('views', { ascending: false });
+    if(error) throw error;
+    if(!data || data.length === 0){ panel.style.display = 'none'; fbContentRowsCache = []; return; }
+    panel.style.display = 'block';
+    fbContentRowsCache = data;
+    fbContentMonthCache = data[0].month;
+    renderFbContentRows(data, fbPage);
+  }catch(e){
+    console.error('load fb content posts failed', e);
+    panel.style.display = 'none';
+    fbContentRowsCache = [];
+  }
+}
+function renderFbContentRows(rows, fbPage){
+  if(!rows.length) return;
+  const monthLabel = (()=>{ const d = new Date(rows[0].month+'T00:00:00'); return isNaN(d) ? rows[0].month : d.toLocaleDateString('th-TH',{month:'long',year:'numeric'}); })();
+  document.getElementById('fb-content-period').textContent = `${fbPage} — เนื้อหาเดือน ${monthLabel} (จากหน้า "เนื้อหา" ใน Meta Business Suite)`;
+
+  const totalViews = rows.reduce((s,p)=>s+Number(p.views||0),0);
+  const totalViewers = rows.reduce((s,p)=>s+Number(p.viewers||0),0);
+  const totalReactions = rows.reduce((s,p)=>s+Number(p.reactions||0),0);
+  const totalComments = rows.reduce((s,p)=>s+Number(p.comments||0),0);
+  const totalShares = rows.reduce((s,p)=>s+Number(p.shares||0),0);
+  const totalEngagement = totalReactions + totalComments + totalShares;
+  const videoCount = rows.filter(p=>p.post_type==='วิดีโอ').length;
+  const imageCount = rows.length - videoCount;
+
+  document.getElementById('fbc-total-posts').textContent = fmtNum(rows.length);
+  document.getElementById('fbc-post-mix').textContent = `วิดีโอ ${fmtNum(videoCount)} • รูปภาพ ${fmtNum(imageCount)}`;
+  document.getElementById('fbc-total-views').textContent = fmtNum(totalViews);
+  document.getElementById('fbc-total-viewers').textContent = fmtNum(totalViewers);
+  document.getElementById('fbc-total-engagement').textContent = fmtNum(totalEngagement);
+  document.getElementById('fbc-engagement-sub').textContent = `ถูกใจ ${fmtNum(totalReactions)} • คอมเมนต์ ${fmtNum(totalComments)} • แชร์ ${fmtNum(totalShares)}`;
+
+  const top = rows[0];
+  if(top){
+    const pubStr = top.published_at ? new Date(top.published_at).toLocaleDateString('th-TH',{day:'2-digit',month:'short',year:'numeric'}) : '-';
+    document.getElementById('fbc-top-post').innerHTML = `
+      <div class="panel" style="margin:0;padding:14px 16px;background:var(--yellow);">
+        <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:4px;">🏆 โพสต์ยอดดูสูงสุดของเดือน — เผยแพร่ ${pubStr} (${escapeHtml(top.post_type||'-')})</div>
+        <div style="font-size:14px;margin-bottom:8px;">${escapeHtml((top.caption||'').slice(0,160))}${(top.caption||'').length>160?'…':''}</div>
+        <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;font-weight:700;">
+          <span>👁️ ${fmtNum(top.views)} ยอดดู</span>
+          <span>👥 ${fmtNum(top.viewers)} ผู้ชม</span>
+          <span>❤️ ${fmtNum(top.reactions)} ถูกใจ</span>
+          ${top.permalink ? `<a href="${escapeHtml(top.permalink)}" target="_blank" rel="noopener" style="color:var(--navy);text-decoration:underline;">ดูโพสต์ ↗</a>` : ''}
+        </div>
+      </div>`;
+  } else {
+    document.getElementById('fbc-top-post').innerHTML = '';
+  }
+
+  document.getElementById('fb-content-table-body').innerHTML = rows.map(p=>{
+    const pubStr = p.published_at ? new Date(p.published_at).toLocaleDateString('th-TH',{day:'2-digit',month:'short',year:'numeric'}) : '-';
+    const caption = escapeHtml((p.caption||'').slice(0,70)) + ((p.caption||'').length>70?'…':'');
+    const captionCell = p.permalink ? `<a href="${escapeHtml(p.permalink)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;" title="${escapeHtml(p.caption||'')}">${caption}</a>` : caption;
+    return `<tr>
+      <td>${pubStr}</td>
+      <td>${escapeHtml(p.post_type||'-')}</td>
+      <td style="max-width:320px;">${captionCell}</td>
+      <td>${fmtNum(p.views)}</td>
+      <td>${fmtNum(p.viewers)}</td>
+      <td>${fmtNum(Number(p.reactions||0)+Number(p.comments||0)+Number(p.shares||0))}</td>
+      <td>${fmtNum(p.link_clicks)}</td>
+    </tr>`;
+  }).join('');
+}
 /* ============ RENDER: CUSTOMERS ============ */
 function renderCustomers(){
   const q = (document.getElementById('cust-search').value||'').trim().toLowerCase();
@@ -1884,6 +1987,15 @@ function buildExportData(kind){
     ];
     return { headers, rows, filename: currentBranch.replace(/\s+/g,'_') + '_line_oa', title: `LINE OA — ${currentBranch}` };
   }
+  if(kind==='fb-content'){
+    if(!fbContentRowsCache.length) return null;
+    const headers = ['Published at','Type','Caption','Views','Viewers (reach)','Reactions','Comments','Shares','Link clicks','Permalink'];
+    const rows = fbContentRowsCache.map(p=>[
+      p.published_at ? new Date(p.published_at).toLocaleString('th-TH') : '-',
+      p.post_type, p.caption, p.views, p.viewers, p.reactions, p.comments, p.shares, p.link_clicks, p.permalink,
+    ]);
+    return { headers, rows, filename: currentBranch.replace(/\s+/g,'_') + '_facebook_content_' + (fbContentMonthCache||''), title: `สรุปเนื้อหา Facebook — ${currentBranch}` };
+  }
   if(kind==='competitors'){
     if(!competitorsRowsCache.length) return null;
     const headers = ['Competitor','Website','Summary','Social media','Social channels (count)','Countries claimed (count)', ...COMPETITOR_FIELDS.map(f=>f.label), 'Advantages vs CPL-Inter', 'Disadvantages vs CPL-Inter'];
@@ -1919,7 +2031,7 @@ function renderAll(){
   document.body.classList.toggle('on-users', currentView==='users');
   if(currentView==='users'){ if(!appUsers.length) loadUsers(); else renderUsers(); }
   if(currentView==='dashboard') renderDashboard();
-  if(currentView==='facebook'){ loadAndRenderFbReport(); loadAndRenderFbLiveSnapshot(); }
+  if(currentView==='facebook'){ loadAndRenderFbReport(); loadAndRenderFbLiveSnapshot(); loadAndRenderFbContent(); }
   if(currentView==='line-oa') loadAndRenderLineOa();
   if(currentView==='competitors') loadAndRenderCompetitors();
   if(currentView==='customers') renderCustomers();
