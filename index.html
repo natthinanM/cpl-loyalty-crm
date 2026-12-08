@@ -486,6 +486,23 @@
           <p class="subtitle">ข้อมูลจาก Meta Business Suite — ดึงตามคำขอ</p>
         </div>
       </div>
+      <div id="fb-inbox-quickglance-box" style="display:none;border:2px solid var(--ink);border-radius:14px;padding:14px 16px;margin-bottom:20px;background:var(--sky,#eaf6ff);">
+        <div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:2px;">💬 ลูกค้าที่ทักเข้ามาทาง Facebook Inbox<span id="fb-inbox-quickglance-period" style="font-weight:600;color:var(--grey-700,#555);"></span></div>
+        <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <span style="font-size:28px;font-weight:800;" id="fb-inbox-quickglance-contacts">0</span>
+          <span style="font-size:13px;color:var(--grey-700,#555);" id="fb-inbox-quickglance-sub"></span>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:140px;background:var(--white);border:2px solid var(--ink);border-radius:10px;padding:8px 12px;">
+            <div style="font-size:11px;font-weight:700;color:var(--grey-700,#555);">🌱 ออร์แกนิก (ไม่เสียเงิน)</div>
+            <div style="font-size:20px;font-weight:800;" id="fb-inbox-quickglance-organic">0</div>
+          </div>
+          <div style="flex:1;min-width:140px;background:var(--white);border:2px solid var(--ink);border-radius:10px;padding:8px 12px;">
+            <div style="font-size:11px;font-weight:700;color:var(--grey-700,#555);">📢 Ads (จากโฆษณา)</div>
+            <div style="font-size:20px;font-weight:800;" id="fb-inbox-quickglance-ads">0</div>
+          </div>
+        </div>
+      </div>
       <div class="panel" id="fb-live-snapshot-panel" style="display:none;">
         <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
           <span>ข้อมูลล่าสุดจาก Facebook (Meta Business Suite)<span class="branch-chip"></span></span>
@@ -1330,6 +1347,39 @@ function initHashView(){
 }
 
 /* ============ RENDER: DASHBOARD ============ */
+// Quick-glance Organic vs Ads Messenger-contact card at the top of the
+// Facebook dashboard — pulls the most recent WHOLE-MONTH pull from
+// fb_weekly_reports (not the ad-hoc weekly rows also stored there), so it
+// always shows something sensible without needing the Content panel's
+// month filter to be touched.
+async function loadFbInboxQuickGlance(){
+  const box = document.getElementById('fb-inbox-quickglance-box');
+  const fbPage = BRANCH_TO_FB_PAGE[currentBranch];
+  if(!fbPage){ box.style.display = 'none'; return; }
+  try{
+    const { data, error } = await supa
+      .from('fb_weekly_reports')
+      .select('week_start,week_end,total_contacts,new_contacts,organic_contacts,ads_contacts')
+      .eq('page_name', fbPage)
+      .order('week_start', { ascending: false });
+    if(error) throw error;
+    const monthRows = (data||[]).filter(r=>{
+      const a = new Date(r.week_start+'T00:00:00'), b = new Date(r.week_end+'T00:00:00');
+      return !isNaN(a) && !isNaN(b) && (b-a) >= 27*24*60*60*1000;
+    });
+    const latest = monthRows[0];
+    if(!latest){ box.style.display = 'none'; return; }
+    box.style.display = 'block';
+    document.getElementById('fb-inbox-quickglance-period').textContent = ' — ' + fmtMonthLabel(latest.week_start);
+    document.getElementById('fb-inbox-quickglance-contacts').textContent = fmtNum(latest.total_contacts);
+    document.getElementById('fb-inbox-quickglance-sub').textContent = `คน ทักเข้ามาทาง Messenger Inbox (${fmtNum(latest.new_contacts)} รายใหม่)`;
+    document.getElementById('fb-inbox-quickglance-organic').textContent = fmtNum(latest.organic_contacts);
+    document.getElementById('fb-inbox-quickglance-ads').textContent = fmtNum(latest.ads_contacts);
+  }catch(e){
+    console.error('load fb inbox quick-glance failed', e);
+    box.style.display = 'none';
+  }
+}
 function renderDashboard(){
   const customers = buildCustomers();
   const totalPoints = txs.reduce((s,t)=>s+Number(t.points||0),0);
@@ -2219,7 +2269,7 @@ function renderAll(){
   document.body.classList.toggle('on-users', currentView==='users');
   if(currentView==='users'){ if(!appUsers.length) loadUsers(); else renderUsers(); }
   if(currentView==='dashboard') renderDashboard();
-  if(currentView==='facebook'){ loadAndRenderFbReport(); loadAndRenderFbLiveSnapshot(); loadAndRenderFbContent(); }
+  if(currentView==='facebook'){ loadAndRenderFbReport(); loadAndRenderFbLiveSnapshot(); loadAndRenderFbContent(); loadFbInboxQuickGlance(); }
   if(currentView==='line-oa') loadAndRenderLineOa();
   if(currentView==='competitors') loadAndRenderCompetitors();
   if(currentView==='customers') renderCustomers();
