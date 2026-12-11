@@ -1667,6 +1667,7 @@ let fbContentAllRowsCache = []; // all months' rows for the current page
 let fbContentInboxRowsCache = []; // all fb_weekly_reports rows for the current page
 let fbContentSelectedMonth = {}; // { [fbPage]: 'yyyy-mm-dd' } remembers month-dropdown selection per page
 let fbContentDateRange = {};     // { [fbPage]: {from:'yyyy-mm-dd', to:'yyyy-mm-dd'} } custom date filter per page
+let fbContentRangeMode = {};     // { [fbPage]: 'month' | 'custom' } — 'month' means picked via the dropdown
 
 function fmtMonthLabel(monthStr){
   const d = new Date(monthStr+'T00:00:00');
@@ -1692,6 +1693,7 @@ function onFbContentMonthChange(month){
   if(!fbPage) return;
   fbContentSelectedMonth[fbPage] = month;
   fbContentDateRange[fbPage] = { from: month, to: lastDayOfMonth(month) };
+  fbContentRangeMode[fbPage] = 'month';
   document.getElementById('fbc-date-from').value = fbContentDateRange[fbPage].from;
   document.getElementById('fbc-date-to').value = fbContentDateRange[fbPage].to;
   renderFbContentForSelectedRange(fbPage);
@@ -1704,9 +1706,10 @@ function onFbContentDateRangeChange(){
   const to = document.getElementById('fbc-date-to').value;
   if(!from && !to) return;
   fbContentDateRange[fbPage] = { from: from || '0000-01-01', to: to || '9999-12-31' };
-  // If the manual range no longer matches a whole month, deselect the
-  // month dropdown visually (it stays on whichever option, but the
-  // rendered data now reflects the custom range, not that month).
+  // A manual date edit is a custom range, not necessarily a whole month —
+  // the Inbox box below will require an exact match against
+  // fb_weekly_reports rather than just matching the month's start date.
+  fbContentRangeMode[fbPage] = 'custom';
   renderFbContentForSelectedRange(fbPage);
 }
 
@@ -1743,6 +1746,7 @@ async function loadAndRenderFbContent(){
 
     if(!fbContentDateRange[fbPage]){
       fbContentDateRange[fbPage] = { from: chosen, to: lastDayOfMonth(chosen) };
+      fbContentRangeMode[fbPage] = 'month';
     }
     document.getElementById('fbc-date-from').value = fbContentDateRange[fbPage].from;
     document.getElementById('fbc-date-to').value = fbContentDateRange[fbPage].to;
@@ -1810,10 +1814,25 @@ function renderFbContentForSelectedRange(fbPage){
   renderFbContentRows(rows, fbPage, from, to);
 
   // The Inbox-contacts box only has monthly granularity from Meta, so it can
-  // only be shown accurately when the picked date range is a whole month
-  // that matches one of the exact monthly pulls stored in fb_weekly_reports.
+  // only be shown accurately when the picked range lines up with one of the
+  // monthly pulls stored in fb_weekly_reports.
   const box = document.getElementById('fbc-inbox-box');
-  const monthRow = fbContentInboxRowsCache.find(r => r.week_start === from && r.week_end === to);
+  let monthRow;
+  if(fbContentRangeMode[fbPage] === 'month'){
+    // Picked via the month dropdown: match by the month's start date alone
+    // (not the end date too) — the current/in-progress month's pull only
+    // covers up to "today", not the full calendar month, so its week_end
+    // won't equal lastDayOfMonth(). Among rows sharing that start date
+    // (there can also be short ad-hoc weekly pulls), prefer the longest
+    // span, since that's the real monthly pull rather than a weekly one.
+    const candidates = fbContentInboxRowsCache.filter(r => r.week_start === from);
+    candidates.sort((a,b)=> (new Date(b.week_end)-new Date(b.week_start)) - (new Date(a.week_end)-new Date(a.week_start)));
+    monthRow = candidates[0];
+  } else {
+    // A manually-typed custom range: only show the box when it matches a
+    // stored pull exactly, so we never imply precision we don't have.
+    monthRow = fbContentInboxRowsCache.find(r => r.week_start === from && r.week_end === to);
+  }
   if(!monthRow){
     box.style.display = 'none';
     return;
