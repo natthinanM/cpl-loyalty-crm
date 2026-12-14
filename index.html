@@ -531,8 +531,10 @@
         <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;" id="fb-report-period"></div>
         <div class="panel-title" style="font-size:14px;margin-bottom:10px;">ผู้ติดต่อทั้งหมดต่อสัปดาห์ (Ads vs ออร์แกนิก)</div>
         <div id="fb-report-chart" style="margin-bottom:20px;"></div>
-        <table><thead><tr><th>ช่วง</th><th>ทั้งหมด</th><th>ใหม่</th><th>ออร์แกนิก</th><th>Ads</th><th>ตอบกลับ</th><th>เวลาตอบกลับ</th></tr></thead>
+        <div style="max-height:360px;overflow-y:auto;border:2px solid var(--ink);border-radius:12px;">
+        <table style="margin-bottom:0;"><thead style="position:sticky;top:0;background:var(--white);z-index:1;"><tr><th>ช่วง</th><th>ทั้งหมด</th><th>ใหม่</th><th>ออร์แกนิก</th><th>Ads</th><th>ตอบกลับ</th><th>เวลาตอบกลับ</th></tr></thead>
         <tbody id="fb-report-table-body"></tbody></table>
+        </div>
       </div>
       <div class="panel" id="fb-content-panel" style="display:none;">
         <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
