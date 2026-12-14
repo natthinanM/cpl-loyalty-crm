@@ -492,6 +492,22 @@
           <span id="fb-live-fetched-at" style="font-size:12px;font-weight:600;color:var(--grey-500,#888);"></span>
         </div>
         <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;">ดึงข้อมูลตามคำขอ — บอก Claude ว่า "ดึงข้อมูล Facebook ใหม่" เพื่ออัปเดต</div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 12px;background:var(--grey-100,#f4f4f4);border:2px solid var(--ink);border-radius:12px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:12px;font-weight:700;color:var(--grey-700,#555);" for="fbl-month-select">เดือน</label>
+            <select id="fbl-month-select" class="btn btn-outline btn-sm" style="font-weight:600;cursor:pointer;" onchange="onFbLiveMonthChange(this.value)"></select>
+          </div>
+          <div style="width:1px;align-self:stretch;background:var(--ink);opacity:0.15;"></div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:12px;font-weight:700;color:var(--grey-700,#555);" for="fbl-date-from">ตั้งแต่วันที่</label>
+            <input type="date" id="fbl-date-from" class="btn btn-outline btn-sm" style="font-weight:600;" onchange="onFbLiveDateRangeChange()">
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:12px;font-weight:700;color:var(--grey-700,#555);" for="fbl-date-to">ถึงวันที่</label>
+            <input type="date" id="fbl-date-to" class="btn btn-outline btn-sm" style="font-weight:600;" onchange="onFbLiveDateRangeChange()">
+          </div>
+          <button class="btn btn-outline btn-sm" type="button" onclick="resetFbLiveDateRange()">ล้างช่วงวันที่</button>
+        </div>
         <div id="fb-live-cards" style="display:flex;flex-direction:column;gap:14px;"></div>
       </div>
       <div class="panel" id="fb-report-panel" style="display:none;">
@@ -1385,42 +1401,162 @@ function fmtDurationSec(sec){
   const hrs = Math.floor(mins/60);
   return hrs + ' ชม. ' + (mins%60) + ' นาที';
 }
-async function loadAndRenderFbLiveSnapshot(){
-  const panel = document.getElementById('fb-live-snapshot-panel');
-  const fbPage = BRANCH_TO_FB_PAGE[currentBranch];
-  if(!fbPage){ panel.style.display = 'none'; return; }
-  try{
-    const { data, error } = await supa
-      .from('fb_live_snapshot')
-      .select('page_name,period_start,period_end,total_contacts,new_contacts,organic_contacts,sponsored_contacts,response_rate_pct,avg_response_seconds,fetched_at')
-      .eq('page_name', fbPage)
-      .order('page_name', { ascending: true });
-    if(error) throw error;
-    if(!data || data.length === 0){ panel.style.display = 'none'; return; }
-    panel.style.display = 'block';
+// --- "ข้อมูลล่าสุดจาก Facebook" summary card: date-filterable, driven by the
+// same fb_weekly_reports rows already fetched for the report table below
+// (fbReportRowsCache / fbReportPageCache from loadAndRenderFbReport), rather
+// than a separate one-shot fb_live_snapshot query. This lets the card be
+// filtered by month or custom date range just like the Content panel.
+let fbLiveRangeMode = {};     // { [fbPage]: 'month' | 'custom' | 'all' }
+let fbLiveSelectedMonth = {}; // { [fbPage]: 'yyyy-mm-dd' } (coarse/month row's week_start)
+let fbLiveDateRange = {};     // { [fbPage]: {from,to} }
 
-    const latestFetch = data.reduce((max,r)=> !max || new Date(r.fetched_at) > new Date(max) ? r.fetched_at : max, null);
-    document.getElementById('fb-live-fetched-at').textContent = latestFetch
-      ? 'ดึงล่าสุด: ' + new Date(latestFetch).toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'})
-      : '';
-
-    document.getElementById('fb-live-cards').innerHTML = data.map(r=>{
-      const adsPct = r.new_contacts>0 && r.sponsored_contacts!=null ? Math.round(r.sponsored_contacts/r.new_contacts*100) : null;
-      return `
-      <div style="border:2px solid var(--ink);border-radius:14px;padding:16px;">
-        <div style="font-weight:800;font-size:15px;margin-bottom:10px;">${r.page_name} <span style="font-weight:500;font-size:12px;color:var(--grey-500,#888);">(${fmtDate(r.period_start)} – ${fmtDate(r.period_end)})</span></div>
-        <div class="stat-grid" style="margin-bottom:0;">
-          <div class="stat-card navy"><div class="stat-label">ผู้ติดต่อทั้งหมด</div><div class="stat-value">${fmtNum(r.total_contacts)}</div><div class="stat-sub">${fmtNum(r.new_contacts)} รายใหม่</div><div class="curve-deco"></div></div>
-          <div class="stat-card pink"><div class="stat-label">อัตราตอบกลับ</div><div class="stat-value">${r.response_rate_pct!=null ? r.response_rate_pct.toFixed(1)+'%' : '-'}</div><div class="stat-sub">&nbsp;</div><div class="curve-deco"></div></div>
-          <div class="stat-card blue"><div class="stat-label">เวลาตอบกลับเฉลี่ย</div><div class="stat-value">${r.avg_response_seconds!=null ? fmtDurationSec(r.avg_response_seconds) : '-'}</div><div class="stat-sub">&nbsp;</div><div class="curve-deco"></div></div>
-          <div class="stat-card green"><div class="stat-label">ช่องทางที่มา</div><div class="stat-value">${adsPct!=null ? adsPct+'% Ads' : '-'}</div><div class="stat-sub">สปอนเซอร์ ${fmtNum(r.sponsored_contacts||0)} · ออร์แกนิก ${fmtNum(r.organic_contacts||0)}</div><div class="curve-deco"></div></div>
-        </div>
-      </div>`;
-    }).join('');
-  }catch(e){
-    console.error('load fb live snapshot failed', e);
-    panel.style.display = 'none';
+function fbRowDurationDays(r){
+  const a = new Date(r.week_start+'T00:00:00'), b = new Date(r.week_end+'T00:00:00');
+  if(isNaN(a)||isNaN(b)) return 0;
+  return Math.round((b-a)/86400000) + 1;
+}
+// Rows spanning more than ~10 days are treated as coarse/month-level aggregates
+// (e.g. the whole of October) that overlap with the finer weekly rows also in
+// the table — so sums must only ever use the fine rows, never mix both.
+function fbLiveCoarseMonths(rows){
+  const coarse = rows.filter(r => fbRowDurationDays(r) > 10);
+  const seen = new Set(); const out = [];
+  for(let i=coarse.length-1;i>=0;i--){
+    const r = coarse[i];
+    if(seen.has(r.week_start)) continue;
+    seen.add(r.week_start);
+    out.push(r);
   }
+  return out; // newest first
+}
+function populateFbLiveMonthSelect(fbPage, rows){
+  const sel = document.getElementById('fbl-month-select');
+  const coarse = fbLiveCoarseMonths(rows);
+  let options = coarse.map(r => `<option value="${r.week_start}">${fmtMonthLabel(r.week_start)}</option>`).join('');
+  options += `<option value="__all__">ข้อมูลทั้งหมด (รวมทุกสัปดาห์)</option>`;
+  sel.innerHTML = options;
+
+  if(!fbLiveRangeMode[fbPage]){
+    if(coarse.length){ fbLiveRangeMode[fbPage] = 'month'; fbLiveSelectedMonth[fbPage] = coarse[0].week_start; }
+    else { fbLiveRangeMode[fbPage] = 'all'; }
+  }
+  sel.value = fbLiveRangeMode[fbPage]==='month' ? fbLiveSelectedMonth[fbPage] : '__all__';
+}
+function onFbLiveMonthChange(value){
+  const fbPage = fbReportPageCache;
+  if(value === '__all__'){ fbLiveRangeMode[fbPage] = 'all'; }
+  else { fbLiveRangeMode[fbPage] = 'month'; fbLiveSelectedMonth[fbPage] = value; }
+  delete fbLiveDateRange[fbPage];
+  document.getElementById('fbl-date-from').value = '';
+  document.getElementById('fbl-date-to').value = '';
+  renderFbLiveStats(fbPage);
+}
+function onFbLiveDateRangeChange(){
+  const fbPage = fbReportPageCache;
+  const from = document.getElementById('fbl-date-from').value;
+  const to = document.getElementById('fbl-date-to').value;
+  if(!from || !to) return;
+  fbLiveRangeMode[fbPage] = 'custom';
+  fbLiveDateRange[fbPage] = { from, to };
+  renderFbLiveStats(fbPage);
+}
+function resetFbLiveDateRange(){
+  const fbPage = fbReportPageCache;
+  delete fbLiveDateRange[fbPage];
+  delete fbLiveRangeMode[fbPage];
+  delete fbLiveSelectedMonth[fbPage];
+  document.getElementById('fbl-date-from').value = '';
+  document.getElementById('fbl-date-to').value = '';
+  renderFbLiveStats(fbPage);
+}
+function sumFineRows(fine, from, to){
+  let total=0,newC=0,organic=0,ads=0,rrW=0,rrSum=0,rsW=0,rsSum=0;
+  fine.forEach(r=>{
+    const w = Number(r.total_contacts||0);
+    total += w;
+    newC += Number(r.new_contacts||0);
+    organic += Number(r.organic_contacts||0);
+    ads += Number(r.ads_contacts||0);
+    if(r.response_rate_pct!=null && w>0){ rrSum += r.response_rate_pct*w; rrW += w; }
+    if(r.avg_response_seconds!=null && w>0){ rsSum += r.avg_response_seconds*w; rsW += w; }
+  });
+  return {
+    total, new_: newC, organic, ads,
+    response_rate: rrW>0 ? rrSum/rrW : null,
+    avg_seconds: rsW>0 ? rsSum/rsW : null,
+    period_start: from, period_end: to
+  };
+}
+function computeFbLiveStats(rows, mode, from, to){
+  if(mode==='month'){
+    const candidates = rows.filter(r=>r.week_start===from);
+    candidates.sort((a,b)=> fbRowDurationDays(b) - fbRowDurationDays(a));
+    const row = candidates[0];
+    if(row){
+      return {
+        total: row.total_contacts, new_: row.new_contacts, organic: row.organic_contacts, ads: row.ads_contacts,
+        response_rate: row.response_rate_pct, avg_seconds: row.avg_response_seconds,
+        period_start: row.week_start, period_end: row.week_end
+      };
+    }
+    // No coarse row for this month yet (e.g. the current, in-progress month) —
+    // fall back to summing the fine weekly rows that fall inside it.
+    const fine = rows.filter(r=> fbRowDurationDays(r)<=10 && r.week_start>=from && r.week_end<=lastDayOfMonth(from));
+    if(!fine.length) return null;
+    return sumFineRows(fine, fine[0].week_start, fine[fine.length-1].week_end);
+  }
+  if(mode==='all'){
+    const fine = rows.filter(r=>fbRowDurationDays(r)<=10);
+    if(!fine.length) return null;
+    return sumFineRows(fine, fine[0].week_start, fine[fine.length-1].week_end);
+  }
+  // custom
+  const fine = rows.filter(r=> fbRowDurationDays(r)<=10 && r.week_start>=from && r.week_end<=to);
+  if(!fine.length) return null;
+  return sumFineRows(fine, from, to);
+}
+function renderFbLiveStats(fbPage){
+  const panel = document.getElementById('fb-live-snapshot-panel');
+  if(!fbPage || fbReportPageCache !== fbPage || !fbReportRowsCache.length){ panel.style.display = 'none'; return; }
+  panel.style.display = 'block';
+  const rows = fbReportRowsCache;
+
+  populateFbLiveMonthSelect(fbPage, rows);
+
+  const mode = fbLiveRangeMode[fbPage];
+  let from, to;
+  if(mode==='month'){ from = fbLiveSelectedMonth[fbPage]; to = lastDayOfMonth(from); }
+  else if(mode==='custom'){
+    from = fbLiveDateRange[fbPage]?.from; to = fbLiveDateRange[fbPage]?.to;
+    document.getElementById('fbl-date-from').value = from||'';
+    document.getElementById('fbl-date-to').value = to||'';
+  }
+
+  document.getElementById('fb-live-fetched-at').textContent = '';
+
+  const stats = computeFbLiveStats(rows, mode, from, to);
+  if(!stats){
+    document.getElementById('fb-live-cards').innerHTML = `<div style="padding:16px;color:var(--grey-500,#888);font-size:13px;">ไม่มีข้อมูลในช่วงที่เลือก</div>`;
+    return;
+  }
+
+  const adsPct = stats.new_>0 ? Math.round(stats.ads/stats.new_*100) : (stats.total>0 ? Math.round(stats.ads/stats.total*100) : null);
+  document.getElementById('fb-live-cards').innerHTML = `
+    <div style="border:2px solid var(--ink);border-radius:14px;padding:16px;">
+      <div style="font-weight:800;font-size:15px;margin-bottom:10px;">${fbPage} <span style="font-weight:500;font-size:12px;color:var(--grey-500,#888);">(${fmtDate(stats.period_start)} – ${fmtDate(stats.period_end)})</span></div>
+      <div class="stat-grid" style="margin-bottom:0;">
+        <div class="stat-card navy"><div class="stat-label">ผู้ติดต่อทั้งหมด</div><div class="stat-value">${fmtNum(stats.total)}</div><div class="stat-sub">${fmtNum(stats.new_)} รายใหม่</div><div class="curve-deco"></div></div>
+        <div class="stat-card pink"><div class="stat-label">อัตราตอบกลับ</div><div class="stat-value">${stats.response_rate!=null ? stats.response_rate.toFixed(1)+'%' : '-'}</div><div class="stat-sub">&nbsp;</div><div class="curve-deco"></div></div>
+        <div class="stat-card blue"><div class="stat-label">เวลาตอบกลับเฉลี่ย</div><div class="stat-value">${stats.avg_seconds!=null ? fmtDurationSec(stats.avg_seconds) : '-'}</div><div class="stat-sub">&nbsp;</div><div class="curve-deco"></div></div>
+        <div class="stat-card green"><div class="stat-label">ช่องทางที่มา</div><div class="stat-value">${adsPct!=null ? adsPct+'% Ads' : '-'}</div><div class="stat-sub">สปอนเซอร์ ${fmtNum(stats.ads)} · ออร์แกนิก ${fmtNum(stats.organic)}</div><div class="curve-deco"></div></div>
+      </div>
+    </div>`;
+}
+function loadAndRenderFbLiveSnapshot(){
+  const fbPage = BRANCH_TO_FB_PAGE[currentBranch];
+  const panel = document.getElementById('fb-live-snapshot-panel');
+  if(!fbPage){ panel.style.display = 'none'; return; }
+  renderFbLiveStats(fbPage);
 }
 let lineOaDataCache = null;
 async function loadAndRenderLineOa(){
@@ -2245,7 +2381,7 @@ function renderAll(){
   document.body.classList.toggle('on-users', currentView==='users');
   if(currentView==='users'){ if(!appUsers.length) loadUsers(); else renderUsers(); }
   if(currentView==='dashboard') renderDashboard();
-  if(currentView==='facebook'){ loadAndRenderFbReport(); loadAndRenderFbLiveSnapshot(); loadAndRenderFbContent(); }
+  if(currentView==='facebook'){ loadAndRenderFbReport().then(loadAndRenderFbLiveSnapshot); loadAndRenderFbContent(); }
   if(currentView==='line-oa') loadAndRenderLineOa();
   if(currentView==='competitors') loadAndRenderCompetitors();
   if(currentView==='customers') renderCustomers();
