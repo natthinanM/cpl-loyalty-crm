@@ -500,6 +500,11 @@
           </div>
           <div style="width:1px;align-self:stretch;background:var(--ink);opacity:0.15;"></div>
           <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:12px;font-weight:700;color:var(--grey-700,#555);" for="fbl-week-select">สัปดาห์</label>
+            <select id="fbl-week-select" class="btn btn-outline btn-sm" style="font-weight:600;cursor:pointer;" onchange="onFbLiveWeekChange(this.value)"></select>
+          </div>
+          <div style="width:1px;align-self:stretch;background:var(--ink);opacity:0.15;"></div>
+          <div style="display:flex;align-items:center;gap:6px;">
             <label style="font-size:12px;font-weight:700;color:var(--grey-700,#555);" for="fbl-date-from">ตั้งแต่วันที่</label>
             <input type="date" id="fbl-date-from" class="btn btn-outline btn-sm" style="font-weight:600;" onchange="onFbLiveDateRangeChange()">
           </div>
@@ -1410,6 +1415,7 @@ function fmtDurationSec(sec){
 let fbLiveRangeMode = {};     // { [fbPage]: 'month' | 'custom' | 'all' }
 let fbLiveSelectedMonth = {}; // { [fbPage]: 'yyyy-mm-dd' } (coarse/month row's week_start)
 let fbLiveDateRange = {};     // { [fbPage]: {from,to} }
+let fbLiveSelectedWeek = {};  // { [fbPage]: 'yyyy-mm-dd|yyyy-mm-dd' } fine-row week picked from the dropdown
 
 function fbRowDurationDays(r){
   const a = new Date(r.week_start+'T00:00:00'), b = new Date(r.week_end+'T00:00:00');
@@ -1443,6 +1449,32 @@ function populateFbLiveMonthSelect(fbPage, rows){
   }
   sel.value = fbLiveRangeMode[fbPage]==='month' ? fbLiveSelectedMonth[fbPage] : '__all__';
 }
+// Fine (weekly-granularity) rows only — same rows the month/"all" summing uses —
+// offered as a quick-pick dropdown so a single week can be selected without
+// typing both date inputs by hand.
+function fbLiveFineWeeks(rows){
+  return rows.filter(r=>fbRowDurationDays(r)<=10).slice().reverse(); // newest first
+}
+function populateFbLiveWeekSelect(fbPage, rows){
+  const sel = document.getElementById('fbl-week-select');
+  const fine = fbLiveFineWeeks(rows);
+  let options = `<option value="">เลือกสัปดาห์…</option>`;
+  options += fine.map(r => `<option value="${r.week_start}|${r.week_end}">${fmtShortRange(r.week_start, r.week_end)} (${fmtNum(r.total_contacts)} คน)</option>`).join('');
+  sel.innerHTML = options;
+
+  const mode = fbLiveRangeMode[fbPage];
+  const cur = fbLiveDateRange[fbPage];
+  const match = mode==='custom' && cur ? fine.find(r=>r.week_start===cur.from && r.week_end===cur.to) : null;
+  sel.value = match ? `${match.week_start}|${match.week_end}` : '';
+}
+function onFbLiveWeekChange(value){
+  const fbPage = fbReportPageCache;
+  if(!value) return;
+  const [from, to] = value.split('|');
+  fbLiveRangeMode[fbPage] = 'custom';
+  fbLiveDateRange[fbPage] = { from, to };
+  renderFbLiveStats(fbPage);
+}
 function onFbLiveMonthChange(value){
   const fbPage = fbReportPageCache;
   if(value === '__all__'){ fbLiveRangeMode[fbPage] = 'all'; }
@@ -1466,6 +1498,7 @@ function resetFbLiveDateRange(){
   delete fbLiveDateRange[fbPage];
   delete fbLiveRangeMode[fbPage];
   delete fbLiveSelectedMonth[fbPage];
+  delete fbLiveSelectedWeek[fbPage];
   document.getElementById('fbl-date-from').value = '';
   document.getElementById('fbl-date-to').value = '';
   renderFbLiveStats(fbPage);
@@ -1523,6 +1556,7 @@ function renderFbLiveStats(fbPage){
   const rows = fbReportRowsCache;
 
   populateFbLiveMonthSelect(fbPage, rows);
+  populateFbLiveWeekSelect(fbPage, rows);
 
   const mode = fbLiveRangeMode[fbPage];
   let from, to;
