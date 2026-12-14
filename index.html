@@ -637,6 +637,20 @@
         <table><thead><tr><th>ตัวชี้วัด</th><th>ค่า (30 วันล่าสุด)</th></tr></thead>
         <tbody id="line-oa-table-body"></tbody></table>
       </div>
+
+      <div class="panel" id="line-oa-chat-response-panel" style="display:none;">
+        <div class="panel-title">รายงานผลการตอบแชท LINE OA (ประมาณการจากการสุ่มตัวอย่าง)<span class="branch-chip"></span></div>
+        <div style="font-size:12.5px;color:var(--grey-500,#888);margin:-8px 0 14px;">
+          LINE Official Account Manager ไม่มีเมนูอัตราตอบกลับ/เวลาตอบกลับเหมือน Facebook ตัวเลขด้านล่างมาจากการสุ่มเปิดอ่านแชทจริงทีละแชท ไม่ใช่ข้อมูลทั้งสัปดาห์ จึงเป็นค่าประมาณการเท่านั้น
+        </div>
+        <div style="overflow-x:auto;">
+        <table style="margin-bottom:0;"><thead><tr>
+          <th>ช่วงวันที่</th><th>จำนวนแชทที่สุ่ม</th><th>ข้อความลูกค้าที่เช็ค</th><th>ตอบแล้ว</th><th>อัตราตอบกลับ (ประมาณ)</th><th>เวลาตอบกลับเฉลี่ย (รวม)</th><th>เวลาตอบกลับเฉลี่ย (ไม่รวมค่าผิดปกติ)</th>
+        </tr></thead>
+        <tbody id="line-oa-chat-response-table-body"></tbody></table>
+        </div>
+        <div id="line-oa-chat-response-notes" style="margin-top:12px;font-size:13px;color:var(--grey-600,#666);"></div>
+      </div>
     </div>
 
     <!-- COMPETITORS -->
@@ -1633,6 +1647,36 @@ async function loadAndRenderLineOa(){
     lineOaDataCache = null;
   }
 }
+async function loadAndRenderLineOaChatResponse(){
+  const panel = document.getElementById('line-oa-chat-response-panel');
+  try{
+    const { data, error } = await supa
+      .from('line_oa_chat_response_estimate')
+      .select('branch_name,period_start,period_end,sample_chats,sample_messages,answered_count,response_rate_pct_est,avg_response_seconds_est,avg_response_seconds_est_excl_outliers,notes')
+      .eq('branch_name', currentBranch)
+      .order('period_start', { ascending: false });
+    if(error) throw error;
+    if(!data || !data.length){ panel.style.display = 'none'; return; }
+    panel.style.display = 'block';
+    document.getElementById('line-oa-chat-response-table-body').innerHTML = data.map(r => `
+      <tr>
+        <td>${fmtShortRange(r.period_start, r.period_end)}</td>
+        <td>${fmtNum(r.sample_chats)}</td>
+        <td>${fmtNum(r.sample_messages)}</td>
+        <td>${fmtNum(r.answered_count)}</td>
+        <td>${r.response_rate_pct_est!=null ? r.response_rate_pct_est+'%' : '-'}</td>
+        <td>${r.avg_response_seconds_est!=null ? fmtDurationSec(r.avg_response_seconds_est) : '-'}</td>
+        <td>${r.avg_response_seconds_est_excl_outliers!=null ? fmtDurationSec(r.avg_response_seconds_est_excl_outliers) : '-'}</td>
+      </tr>
+    `).join('');
+    document.getElementById('line-oa-chat-response-notes').innerHTML = data.map(r =>
+      `<div style="margin-bottom:6px;"><b>${fmtShortRange(r.period_start, r.period_end)}:</b> ${escHtml(r.notes||'')}</div>`
+    ).join('');
+  }catch(e){
+    console.error('load line oa chat response estimate failed', e);
+    panel.style.display = 'none';
+  }
+}
 function escHtml(s){
   return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
@@ -2421,7 +2465,7 @@ function renderAll(){
   if(currentView==='users'){ if(!appUsers.length) loadUsers(); else renderUsers(); }
   if(currentView==='dashboard') renderDashboard();
   if(currentView==='facebook'){ loadAndRenderFbReport().then(loadAndRenderFbLiveSnapshot); loadAndRenderFbContent(); }
-  if(currentView==='line-oa') loadAndRenderLineOa();
+  if(currentView==='line-oa'){ loadAndRenderLineOa(); loadAndRenderLineOaChatResponse(); }
   if(currentView==='competitors') loadAndRenderCompetitors();
   if(currentView==='customers') renderCustomers();
   if(currentView==='transactions'){ populateTypeFilter(); renderTransactions(); }
