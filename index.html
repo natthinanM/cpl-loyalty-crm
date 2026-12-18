@@ -94,6 +94,8 @@
   .branch-tab[data-branch="CPL Inter"].active{background:var(--yellow);}
   .branch-tab[data-branch="CPLEx JJ"].active{background:var(--green);}
   .branch-tab[data-branch="CPLEx DEU"].active{background:var(--pink);}
+  .branch-tab[data-branch="IMTHAI"].active{background:var(--sky);}
+  .branch-tab[data-branch="CLMV"].active{background:var(--orange);}
   .branch-chip{display:inline-block;font-family:var(--sans);font-style:normal;font-size:14px;font-weight:700;background:var(--fill);color:var(--fill-text);border-radius:999px;padding:4px 12px;margin-left:8px;vertical-align:middle;letter-spacing:0;}
   .nav-item{padding:8px 16px;border-radius:999px;border:var(--border);cursor:pointer;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--ink);background:var(--white);transition:transform .12s, box-shadow .12s, background .15s;user-select:none;}
   .nav-item svg{width:16px;height:16px;flex-shrink:0;}
@@ -401,6 +403,8 @@
     <div class="branch-tab active" data-branch="CPL Inter">CPL Inter <span class="cnt" data-cnt="CPL Inter">0</span></div>
     <div class="branch-tab" data-branch="CPLEx JJ">CPLEx JJ <span class="cnt" data-cnt="CPLEx JJ">0</span></div>
     <div class="branch-tab" data-branch="CPLEx DEU">CPLEx DEU <span class="cnt" data-cnt="CPLEx DEU">0</span></div>
+    <div class="branch-tab" data-branch="IMTHAI">IMTHAI <span class="cnt" data-cnt="IMTHAI">0</span></div>
+    <div class="branch-tab" data-branch="CLMV">CLMV <span class="cnt" data-cnt="CLMV">0</span></div>
   </div>
 
   <div class="layout">
@@ -981,7 +985,7 @@ const supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let me = null; // {id, email, role}
 let txs = [];
 let allTxs = [];
-const BRANCHES = ['CPL Inter','CPLEx JJ','CPLEx DEU'];
+const BRANCHES = ['CPL Inter','CPLEx JJ','CPLEx DEU','IMTHAI','CLMV'];
 let currentBranch = (function(){ try{ const b = localStorage.getItem('cpl_branch'); return BRANCHES.includes(b) ? b : BRANCHES[0]; }catch(e){ return BRANCHES[0]; } })();
 function applyBranch(){
   txs = allTxs.filter(t=>t.branch===currentBranch);
@@ -1797,6 +1801,8 @@ function toggleCompetitorDetails(idx){
 const BRANCH_TO_FB_PAGE = {
   'CPL Inter': 'CPL Inter',
   'CPLEx JJ': 'CPLEx Chatuchak',
+  'IMTHAI': 'Import To Thailand',
+  'CLMV': 'CLMVLogistics',
 };
 function fmtShortRange(ws, we){
   const a = new Date(ws+'T00:00:00'), b = new Date(we+'T00:00:00');
