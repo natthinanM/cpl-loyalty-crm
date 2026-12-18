@@ -96,6 +96,8 @@
   .branch-tab[data-branch="CPLEx DEU"].active{background:var(--pink);}
   .branch-tab[data-branch="IMTHAI"].active{background:var(--sky);}
   .branch-tab[data-branch="CLMV"].active{background:var(--orange);}
+  .branch-select{padding:8px 36px 8px 16px;border-radius:999px;border:2px solid var(--ink);color:var(--ink);font-weight:700;font-size:14.5px;font-family:var(--sans);cursor:pointer;appearance:none;-webkit-appearance:none;background-color:#fff;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231D1C22' stroke-width='3'><path d='M6 9l6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 12px center;background-size:14px;transition:transform .12s;}
+  .branch-select:hover{transform:translateY(-1px);}
   .branch-chip{display:inline-block;font-family:var(--sans);font-style:normal;font-size:14px;font-weight:700;background:var(--fill);color:var(--fill-text);border-radius:999px;padding:4px 12px;margin-left:8px;vertical-align:middle;letter-spacing:0;}
   .nav-item{padding:8px 16px;border-radius:999px;border:var(--border);cursor:pointer;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--ink);background:var(--white);transition:transform .12s, box-shadow .12s, background .15s;user-select:none;}
   .nav-item svg{width:16px;height:16px;flex-shrink:0;}
@@ -400,11 +402,7 @@
 
   <div class="branch-bar" id="branch-bar">
     <span class="bb-label">สาขา —</span>
-    <div class="branch-tab active" data-branch="CPL Inter">CPL Inter <span class="cnt" data-cnt="CPL Inter">0</span></div>
-    <div class="branch-tab" data-branch="CPLEx JJ">CPLEx JJ <span class="cnt" data-cnt="CPLEx JJ">0</span></div>
-    <div class="branch-tab" data-branch="CPLEx DEU">CPLEx DEU <span class="cnt" data-cnt="CPLEx DEU">0</span></div>
-    <div class="branch-tab" data-branch="IMTHAI">IMTHAI <span class="cnt" data-cnt="IMTHAI">0</span></div>
-    <div class="branch-tab" data-branch="CLMV">CLMV <span class="cnt" data-cnt="CLMV">0</span></div>
+    <select class="branch-select" id="branch-select"></select>
   </div>
 
   <div class="layout">
@@ -986,19 +984,32 @@ let me = null; // {id, email, role}
 let txs = [];
 let allTxs = [];
 const BRANCHES = ['CPL Inter','CPLEx JJ','CPLEx DEU','IMTHAI','CLMV'];
+const BRANCH_COLORS = {
+  'CPL Inter': 'var(--yellow)',
+  'CPLEx JJ': 'var(--green)',
+  'CPLEx DEU': 'var(--pink)',
+  'IMTHAI': 'var(--sky)',
+  'CLMV': 'var(--orange)',
+};
 let currentBranch = (function(){ try{ const b = localStorage.getItem('cpl_branch'); return BRANCHES.includes(b) ? b : BRANCHES[0]; }catch(e){ return BRANCHES[0]; } })();
 function applyBranch(){
   txs = allTxs.filter(t=>t.branch===currentBranch);
-  document.querySelectorAll('.branch-tab').forEach(el=>el.classList.toggle('active', el.dataset.branch===currentBranch));
   document.querySelectorAll('.branch-chip').forEach(el=>el.textContent = currentBranch);
-  BRANCHES.forEach(b=>{ const el = document.querySelector('[data-cnt="'+b+'"]'); if(el) el.textContent = allTxs.filter(t=>t.branch===b).length; });
+  const sel = document.getElementById('branch-select');
+  if(sel){
+    sel.innerHTML = BRANCHES.map(b=>{
+      const cnt = allTxs.filter(t=>t.branch===b).length;
+      return `<option value="${b}"${b===currentBranch?' selected':''}>${b} (${cnt})</option>`;
+    }).join('');
+    sel.style.backgroundColor = (BRANCH_COLORS[currentBranch]||'#fff');
+  }
 }
 function setBranch(b){
   currentBranch = b;
   try{ localStorage.setItem('cpl_branch', b); }catch(e){}
   applyBranch(); renderAll();
 }
-document.querySelectorAll('.branch-tab').forEach(el=>el.addEventListener('click', ()=>setBranch(el.dataset.branch)));
+document.getElementById('branch-select').addEventListener('change', (e)=>setBranch(e.target.value));
 let currentView = 'dashboard';
 
 /* ============ UTIL ============ */
